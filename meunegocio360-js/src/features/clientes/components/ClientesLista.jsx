@@ -66,14 +66,25 @@ export default function ClientesLista({ clientes, ...acoes }) {
                   <dd className="mb-1">
                     {formatarDocumento(cliente.documento)}
                   </dd>
-                  <dt className="visually-hidden">Telefone</dt>
-                  <dd className="mb-1">
-                    {cliente.telefone
-                      ? mascaraTelefone(cliente.telefone)
-                      : VAZIO}
-                  </dd>
-                  <dt className="visually-hidden">E-mail</dt>
-                  <dd className="mb-0 text-break">{cliente.email || VAZIO}</dd>
+                  {cliente.telefone && (
+                    <>
+                      <dt className="d-inline fw-normal text-body-secondary">
+                        Telefone:{' '}
+                      </dt>
+                      <dd className="d-inline">
+                        {mascaraTelefone(cliente.telefone)}
+                      </dd>
+                      <br />
+                    </>
+                  )}
+                  {cliente.email && (
+                    <>
+                      <dt className="d-inline fw-normal text-body-secondary">
+                        E-mail:{' '}
+                      </dt>
+                      <dd className="d-inline text-break">{cliente.email}</dd>
+                    </>
+                  )}
                 </dl>
                 <ClienteAcoes cliente={cliente} {...acoes} />
               </Card.Body>
