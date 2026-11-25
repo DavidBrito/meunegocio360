@@ -11,6 +11,11 @@ import {
   EmpresaProvider,
   RequireEmpresa,
 } from '../features/empresa'
+import {
+  ClienteFormPage,
+  ClientesPage,
+  ClienteSelectDevPage,
+} from '../features/clientes'
 import { PERFIS } from '../shared/lib/perfis.js'
 import AppLayout from './AppLayout.jsx'
 import { HomePage, NotFoundPage } from './lazyPages.js'
@@ -50,7 +55,32 @@ export const router = createBrowserRouter([
               },
               {
                 element: <RequireEmpresa />,
-                children: [{ path: '/', element: <HomePage /> }],
+                children: [
+                  { path: '/', element: <HomePage /> },
+                  {
+                    // Clientes: ADMIN e OPERADOR_COMERCIAL (RF-FE-003). A guarda de perfil
+                    // vem antes de qualquer página: o financeiro não dispara requisições.
+                    element: (
+                      <RequireRole
+                        perfis={[PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL]}
+                      />
+                    ),
+                    children: [
+                      { path: '/clientes', element: <ClientesPage /> },
+                      { path: '/clientes/novo', element: <ClienteFormPage /> },
+                      { path: '/clientes/:id', element: <ClienteFormPage /> },
+                      // Rota de apoio do ClienteSelect: SOMENTE em desenvolvimento.
+                      ...(import.meta.env.DEV
+                        ? [
+                            {
+                              path: '/dev/cliente-select',
+                              element: <ClienteSelectDevPage />,
+                            },
+                          ]
+                        : []),
+                    ],
+                  },
+                ],
               },
             ],
           },
