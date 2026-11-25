@@ -12,6 +12,8 @@ export default function ConfirmModal({
   children,
   rotuloConfirmar = 'Confirmar',
   carregando = false,
+  erro = null,
+  acaoAlternativa = null,
   aoConfirmar,
   aoCancelar,
 }) {
@@ -22,7 +24,14 @@ export default function ConfirmModal({
           {titulo}
         </Modal.Title>
       </Modal.Header>
-      <Modal.Body>{children}</Modal.Body>
+      <Modal.Body>
+        {children}
+        {erro && (
+          <div role="alert" className="alert alert-danger mt-3 mb-0">
+            {erro}
+          </div>
+        )}
+      </Modal.Body>
       <Modal.Footer>
         <Button
           variant="outline-dark"
@@ -31,6 +40,15 @@ export default function ConfirmModal({
         >
           Cancelar
         </Button>
+        {acaoAlternativa && (
+          <Button
+            variant="outline-dark"
+            onClick={acaoAlternativa.aoClicar}
+            disabled={carregando}
+          >
+            {acaoAlternativa.rotulo}
+          </Button>
+        )}
         <Button variant="danger" onClick={aoConfirmar} disabled={carregando}>
           {carregando && (
             <Spinner

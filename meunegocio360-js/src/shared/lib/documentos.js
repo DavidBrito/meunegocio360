@@ -46,3 +46,43 @@ export function mascaraTelefone(valor) {
 export const validarTelefone = (digitos) => /^\d{10,11}$/.test(digitos)
 
 export const emailValido = (valor) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valor)
+
+export function mascaraCpf(valor) {
+  const d = somenteDigitos(valor).slice(0, 11)
+  if (d.length > 9)
+    return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`
+  if (d.length > 6) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`
+  if (d.length > 3) return `${d.slice(0, 3)}.${d.slice(3)}`
+  return d
+}
+
+function digitoCpf(base) {
+  const soma = [...base].reduce(
+    (acc, d, i) => acc + Number(d) * (base.length + 1 - i),
+    0,
+  )
+  const resto = (soma * 10) % 11
+  return resto === 10 ? 0 : resto
+}
+
+/** CPF só com dígitos: 11 posições, dígitos verificadores corretos, sem sequência repetida. */
+export function validarCpf(digitos) {
+  if (!/^\d{11}$/.test(digitos) || digitos === digitos[0].repeat(11))
+    return false
+  const primeiro = digitoCpf(digitos.slice(0, 9))
+  const segundo = digitoCpf(digitos.slice(0, 9) + primeiro)
+  return digitos.slice(9) === `${primeiro}${segundo}`
+}
+
+export const TIPOS_PESSOA = Object.freeze({
+  FISICA: 'FISICA',
+  JURIDICA: 'JURIDICA',
+})
+
+/** Máscara do documento conforme o tipo de pessoa (CPF para física, CNPJ para jurídica). */
+export const mascaraDocumento = (tipo, valor) =>
+  tipo === TIPOS_PESSOA.JURIDICA ? mascaraCnpj(valor) : mascaraCpf(valor)
+
+/** Documento (só dígitos) formatado para exibição, deduzindo o tipo pelo tamanho. */
+export const formatarDocumento = (digitos) =>
+  digitos?.length === 14 ? mascaraCnpj(digitos) : mascaraCpf(digitos ?? '')
