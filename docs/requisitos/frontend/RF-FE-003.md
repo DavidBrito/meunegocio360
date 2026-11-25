@@ -77,6 +77,16 @@ Componente de seleção de cliente para qualquer tela futura: campo de texto com
 | Excluir `404` `CUSTOMER_NOT_FOUND` | "Este cliente não existe mais." e atualização da lista. |
 | Falha de rede / `5xx` | `ErrorAlert` com **Tentar novamente**; nenhum dado digitado é perdido. |
 
+## Adendo do fork: decisões de implementação
+
+> **Decisões do autor deste fork (não constam no requisito original).** Registradas em [`historico-de-desenvolvimento.md`](../../historico-de-desenvolvimento.md) (D-110 a D-120).
+
+- **URL:** o parâmetro `page` é **1-based** (a API é 0-based; a conversão fica em `clientesApi`). Valores padrão (`situacao=ATIVO`, `page=1`, `q` vazio) ficam fora da URL, e mudar de filtro volta à página 1.
+- **Mobile:** a lista vira **cartões** (sem rolagem horizontal da página); no desktop é uma tabela com `caption` e `th scope`.
+- **Reativar** não pede confirmação (como a empresa); **inativar** e **excluir** pedem.
+- **Tipo de pessoa** vem com "Pessoa física" pré-selecionado (a mensagem "Selecione o tipo de pessoa." fica como salvaguarda).
+- **`CUSTOMER_HAS_HISTORY`**, que não pode ser provocado enquanto não existir um módulo com vínculos, é verificado simulando a resposta da API (interceptação de rede no navegador).
+
 ## Critérios de aceite
 
 ```gherkin
