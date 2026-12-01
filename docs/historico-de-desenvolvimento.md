@@ -330,6 +330,8 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | D-153 | **`PageShell` (`shared/ui`)** dá o *sticky footer* ao login e ao 404 (que ficam fora do `AppLayout`); o 404 recebe o rodapé mas **não** a barra (as rotas não mudam, o RF as declara fora do escopo). | IA | Mover o 404 para dentro do `AppLayout`. | Usuário autenticado no 404 continua sem menu. | Fácil |
 | D-154 | Sem empresa ativa: ADMIN vê só **"Cadastrar empresa"** (`/empresa/cadastro`); os demais perfis, nenhum item. O item "Empresa" some nesse estado (antes aparecia para todos). | RF-FE-006 | — | O perfil sem itens só tem o menu da conta. | Fácil |
 | D-155 | Fechamento do painel na troca de rota por **ajuste de estado durante a renderização** (não por efeito), e foco/rolagem por efeito só quando o `pathname` muda. | IA (regra `set-state-in-effect` do ESLint) | `setState` dentro de `useEffect`. | — | Fácil |
+| D-156 | **Correções da revisão por agente sem contexto:** `aria-expanded` e `label` no hambúrguer (o `aria-label` passado ao `Navbar.Toggle` era sobrescrito por "Toggle navigation"), `text-break` e `max-width` nos nomes longos, `Nav` só renderizado com itens (o grupo da conta usa `ms-lg-auto`), `Container` no 404 e foco do "Voltar ao topo" no `main` quando não há barra. | Usuário aprovou a lista | Corrigir só o bloqueante. | O `aria-label` ignorado já existia desde o RF-FE-002. | Fácil |
+| D-157 | **Não corrigidos (decisão do autor):** clique no item da rota atual não rola ao topo (o RF fala em "mudança de rota"); regra `prefers-reduced-motion` do `.collapsing` redundante com o Bootstrap (mantida, sem risco); marca leva a redirecionamento para o ADMIN sem empresa (a regra do RF vale para os itens do menu). | Usuário (aceitou a sugestão) | Tratar no `onClick`; remover o CSS. | — | Fácil |
 
 ---
 
@@ -391,6 +393,7 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 21. **Verificar no navegador o RF-FE-006** (3 roteiros do plano: menu por perfil e conta, menu recolhido/skip link/Sair, rodapé): lint, formatação e build passaram, mas o comportamento ainda não foi exercitado.
 22. **Rodar axe/Lighthouse** e testar com leitor de tela a barra e o rodapé novos (RF-FE-006; não medido).
 
+23. **Telas de erro de conexão** (`EmpresaProvider` e `SessionRestoreError`) seguem com `min-vh-100` próprio e sem rodapé: o RF-FE-006 cita "páginas de erro" entre as que têm rodapé, mas também diz que as transitórias não têm; decidir se são transitórias (RF-FE-006).
 
 ### 5.1 Resolvidas
 

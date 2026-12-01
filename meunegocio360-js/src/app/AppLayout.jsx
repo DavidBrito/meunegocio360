@@ -110,6 +110,7 @@ export default function AppLayout() {
     ? empresa.nomeFantasia || empresa.razaoSocial
     : 'Empresa não cadastrada'
   const rotuloPerfil = ROTULOS_PERFIL[usuario.perfil]
+  const itens = itensDeNavegacao(usuario.perfil, estado === 'ativa')
   const botaoSair = (
     <Button
       variant="outline-dark"
@@ -143,7 +144,8 @@ export default function AppLayout() {
             <Navbar.Toggle
               ref={toggleRef}
               aria-controls="menu-principal"
-              aria-label={aberto ? 'Fechar menu' : 'Abrir menu'}
+              aria-expanded={aberto}
+              label={aberto ? 'Fechar menu' : 'Abrir menu'}
               className="navbar-botao-icone order-1 order-lg-0"
             />
             <Navbar.Brand
@@ -170,9 +172,9 @@ export default function AppLayout() {
               <IconeLupa />
             </span>
             <Navbar.Collapse id="menu-principal" className="order-4 order-lg-1">
-              <Nav as="ul" className="me-lg-auto">
-                {itensDeNavegacao(usuario.perfil, estado === 'ativa').map(
-                  (item) => (
+              {itens.length > 0 && (
+                <Nav as="ul">
+                  {itens.map((item) => (
                     <li key={item.to} className="nav-item">
                       <NavLink
                         to={item.to}
@@ -185,11 +187,11 @@ export default function AppLayout() {
                         {item.rotulo}
                       </NavLink>
                     </li>
-                  ),
-                )}
-              </Nav>
+                  ))}
+                </Nav>
+              )}
               {/* Tela larga: empresa e menu da conta */}
-              <div className="d-none d-lg-flex align-items-center gap-3">
+              <div className="d-none d-lg-flex align-items-center gap-3 ms-lg-auto">
                 <span
                   className="navbar-empresa text-truncate fw-semibold"
                   title={nomeEmpresa}
@@ -204,9 +206,9 @@ export default function AppLayout() {
                     {usuario.nome.split(' ')[0]}
                   </Dropdown.Toggle>
                   <Dropdown.Menu className="menu-conta p-3">
-                    <div className="fw-semibold">{usuario.nome}</div>
+                    <div className="fw-semibold text-break">{usuario.nome}</div>
                     <div>{rotuloPerfil}</div>
-                    <div className="mb-3">{nomeEmpresa}</div>
+                    <div className="mb-3 text-break">{nomeEmpresa}</div>
                     {botaoSair}
                   </Dropdown.Menu>
                 </Dropdown>
@@ -215,8 +217,8 @@ export default function AppLayout() {
               <div className="d-lg-none pb-2">
                 <hr className="my-2" />
                 <div className="lh-sm mb-3">
-                  <div className="fw-semibold">{nomeEmpresa}</div>
-                  <div>{usuario.nome}</div>
+                  <div className="fw-semibold text-break">{nomeEmpresa}</div>
+                  <div className="text-break">{usuario.nome}</div>
                   <div className="small">{rotuloPerfil}</div>
                 </div>
                 {botaoSair}

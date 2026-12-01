@@ -7,7 +7,10 @@ const ID_LINK_MARCA = 'link-marca'
 function voltarAoTopo() {
   const reduzir = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   window.scrollTo({ top: 0, behavior: reduzir ? 'auto' : 'smooth' })
-  document.getElementById(ID_LINK_MARCA)?.focus({ preventScroll: true })
+  // Sem barra (login e 404) não há link da marca: o foco vai ao `main`.
+  const destino =
+    document.getElementById(ID_LINK_MARCA) ?? document.querySelector('main')
+  destino?.focus({ preventScroll: true })
 }
 
 /**

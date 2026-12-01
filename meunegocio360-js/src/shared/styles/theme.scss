@@ -109,6 +109,7 @@ $theme-colors: map-merge(
 // Menu da conta (desktop): largura confortável para nome, perfil e empresa.
 .menu-conta {
   min-width: 16rem;
+  max-width: min(22rem, calc(100vw - 2rem));
 }
 
 // Animação do painel recolhido respeita a preferência do usuário (RNF-FE-26).
