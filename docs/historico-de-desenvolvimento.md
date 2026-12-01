@@ -24,6 +24,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 24/11/2026 | 6. RF-FE-002 — empresa, layout e guardas (frontend) | Implementado, verificado e mergeado | PR #5 (adendo backend) e PR #6 (frontend) |
 | 24/11/2026 | 7. RF-BE-003 — clientes (backend) + checagem de collation/unaccent (ADR 0006) | Implementado, verificado e mergeado | PR #7 |
 | 24/11/2026 | 8. RF-FE-003 — clientes (frontend) + testes de visibilidade, busca e validações | Implementado e verificado em Chrome headless (seção 3.9) | PR #8 |
+| 01/12/2026 | 9. RF-BE-004 — fornecedores (backend) + extração do comum de clientes para `shared` | Implementado, revisado e verificado por script HTTP (seção 3.10) | PR #10 |
 
 ---
 
@@ -102,6 +103,13 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > Implemente o requisito RF-FE-003. Considerando as especificações gerais do projeto e específicas dessa funcionalidade. . Faça testes de visibilidade de usuários diferentes, busca, validações em campos de cadastro.
 
 *(Resposta do autor à pergunta do plano: os testes são executados por mim com scripts descartáveis fora do repositório e relatados; sem Playwright/Vitest no repositório antes da fase de testes.)*
+
+### P13 — Implementar o RF-BE-004 (modo `/plan`)
+> @docs/requisitos/GERAIS.md @docs/requisitos/backend/RNF-BE.md. Atue como desenvolvedor de software sênior.
+>
+> Implemente o requisito RF-BE-004, considerando as especificações gerais do projeto e específicas dessa funcionalidade. Liste 3 testes manuais a serem realizados no navegador com swagger que atendam os critérios de aceitação especificados.
+
+*(Resposta do autor à pergunta do plano: extrair para `shared` o que clientes e fornecedores usam igual; `cliente` passa a importar de lá sem mudar comportamento.)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -258,6 +266,22 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 
 ---
 
+### 3.10 RF-BE-004 — Fornecedores (backend)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-126 | O que clientes e fornecedores fazem **igual** foi extraído de `cliente` para `shared`: `TipoPessoa`/`SituacaoFiltro` (`shared/pessoa.py`, sem framework), `PessoaPayload` e `SituacaoPayload` (`shared/schemas.py`), `filtro_nome_ou_documento`/`filtro_situacao` (`shared/busca.py`) e `traduzir_erros` (`shared/errors.py`). `cliente` importa de lá. | Usuário (IA recomendou) | Copiar a lógica em `fornecedor`; base genérica de "pessoa" (repositório e casos de uso parametrizados). | Mexe em código já mergeado do RF-BE-003: regressão verificada (roteiro do RF-BE-003 por script, 20 checagens) e contrato de `/clientes` comparado com a `main` (idêntico, salvo o nome qualificado do componente `SituacaoPayload` no OpenAPI). | Médio |
+| D-127 | Modelo, repositório, UoW, casos de uso, erros e rotas **continuam por entidade** (`fornecedor/` espelha `cliente/`); nenhuma tabela "parceiro", nenhuma FK nem unicidade cruzada entre `cliente` e `fornecedor`. | IA (ponto de atenção do RF) | Tabela única com tipo. | Estrutura paralela: mudança em uma entidade não chega sozinha à outra. | Médio |
+| D-128 | Matriz **invertida**: `ADMIN` e `OPERADOR_FINANCEIRO`; o comercial recebe `403` em todas as rotas, conferido **antes** da empresa ativa (como clientes). | RF-BE-004 (RN-05) | — | — | Fácil |
+| D-129 | Códigos próprios `SUPPLIER_NOT_FOUND`, `SUPPLIER_DOCUMENT_DUPLICATE` e `SUPPLIER_HAS_HISTORY`; `VERSION_CONFLICT` igual ao de clientes. | RF-BE-004 | — | — | Fácil |
+| D-130 | `SUPPLIER_HAS_HISTORY` verificado com um `VerificadorVinculoFornecedor` **simulado** num segundo servidor de teste fora do repositório (como D-108/RF-BE-003). | IA (o RF prevê) | — | Só é real quando existir compras (Suprimentos, por API) ou contas a pagar. | Fácil |
+| D-131 | `empresa` mantém o seu `_erros_de_negocio` local (não migrado para `traduzir_erros`). | IA (regra 4: fora do escopo) | Migrar junto. | Duas formas do mesmo padrão até alguém unificar. | Fácil |
+| D-132 | **Idempotência da situação antes da versão** (clientes e fornecedores): repetir o mesmo `PATCH` (mesmo `ativo`) responde `200` sem mudar nada, ainda que a `versao` enviada esteja superada; a versão só é exigida quando há mudança. | Usuário, a partir da revisão por agente sem contexto | Versão primeiro (comportamento anterior: a repetição dava `409`). | Um pedido "sem efeito" com versão velha não acusa conflito; nada é sobrescrito. | Fácil |
+| D-133 | `problem_responses` aceita **vários exemplos no mesmo status** e `mesclar_respostas` junta grupos (ex.: `422` de histórico + `422 COMPANY_NOT_ACTIVE`) sem que um apague o outro. Aplicado a `DELETE` (422), `PUT` (409 de versão e de documento) e `PATCH` (400) de clientes e fornecedores. | Usuário (revisão) | Documentar só um código por status. | OpenAPI das demais rotas comparado com a `main`: idêntico. `empresa` continua com o padrão antigo. | Fácil |
+| D-134 | `traduzir_erros` procura o erro pela **hierarquia** (MRO): uma subclasse de um erro mapeado usa a entrada do ancestral, em vez de virar `500` por `KeyError`. | Usuário (revisão) | — | — | Fácil |
+
+---
+
 ## 4. Uso da IA: acertos, erros e lições
 
 | Observação | Tipo | Registro |
@@ -275,6 +299,7 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | Dois servidores Vite (portas 5173 e 5174) e Chrome de execuções anteriores ficaram vivos; testes de timing falsos (React mantém a tela antiga durante o carregamento *lazy*). | Falha de ambiente/teste | Esperar a tela estabilizar antes de ler o texto; encerrar processos por PID/porta. |
 | `pkill -f` com o padrão presente na própria linha de comando derrubou o shell **de novo**. | Falha de ferramenta | Usar PID/porta (já anotado). |
 | Escrevi expectativas erradas nos testes (33 ativos, não 31; a URL codifica espaço como `+`; reutilizei o CPF já cadastrado pelo seed) e instâncias antigas do Chrome de teste ficaram vivas e foram reutilizadas pelo script seguinte. | Falha de teste/ambiente | O resultado "FAIL" foi investigado antes de mexer no código: eram erros do teste, não da aplicação. Chrome encerrado pelas portas de depuração. |
+| Na revisão por agente sem contexto do RF-BE-004 (~2 min), 7 achados menores, todos confirmados; 5 eram herdados de clientes (o mais relevante: a idempotência do `PATCH` de situação, que a minha verificação não pegou porque repeti o pedido com a versão já atualizada). | Acerto de processo | Corrigidos 4 (D-132 a D-134), 2 viraram pendência. Lição: ao testar idempotência, repetir **exatamente** o mesmo pedido. |
 | A **revisão por agente sem contexto** (skill `revisao-linha-a-linha`) achou 5 defeitos importantes que a verificação ponta a ponta não pegou (edição sobrescrevendo outra pessoa, `ClienteSelect` quebrando com ↓ + Enter, "Tentar novamente" inalcançável, contraste e alvos < 44 px) e 13 menores. | Acerto de processo | 17 corrigidos e verificados no navegador (32 checagens), 1 rejeitado (D-125). Lição: quem implementou testa o que planejou; um revisor sem o plano procura o que não foi planejado. |
 | No script de verificação, `Runtime.evaluate` com `returnByValue` de um **nó do DOM** lançava exceção, engolida como "falso": 4 FAIL falsos. | Falha de teste | Investigado antes de mexer no código (os cliques nos mesmos elementos passavam); o teste passou a converter para booleano. |
 | `<dl>` no cartão mobile com dois "—" empilhados (telefone e e-mail vazios) ficou ambíguo. | Usabilidade | Visto na captura; agora só mostra o que existe, com rótulo visível. |
@@ -302,7 +327,10 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 12. **Rodar axe/Lighthouse** na lista, no formulário e no `ClienteSelect` (RF-FE-003; não medido).
 13. **Exercitar `CUSTOMER_HAS_HISTORY` de verdade** quando existir o primeiro módulo com vínculos (vendas): hoje só por resposta simulada (D-115).
 14. **Decidir se os scripts de verificação** entram no repositório antes da fase de testes (D-058).
-15. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
+15. **Exercitar `SUPPLIER_HAS_HISTORY` de verdade** quando existir compras ou contas a pagar (D-130).
+16. **Verificadores de vínculo remotos** (compras no Suprimentos, por API): hoje rodam com a linha travada e uma exceção vira `500` genérico; ao criar o primeiro, definir timeout, erro de negócio específico e, se possível, consulta fora do *lock* (revisão do RF-BE-004).
+17. **Descrição geral da API (`main.py`)** diz que a consulta continua permitida sem empresa ativa, mas as consultas respondem `422 COMPANY_NOT_ACTIVE` (D-104): alinhar texto ou comportamento.
+18. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
 
 ### 5.1 Resolvidas
 

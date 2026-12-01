@@ -1,6 +1,8 @@
 """Erros padronizados em ``application/problem+json`` (RFC 9457, RNF-BE-14/15, RNF-024)."""
 
 import logging
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any
 
 from fastapi import FastAPI
@@ -39,6 +41,26 @@ class AppError(Exception):
         self.type_slug = type_slug or code.lower().replace("_", "-")
         self.headers = headers or {}
         self.errors = errors
+
+
+# Erro de dominio -> (status, code, title, detail) do problem+json.
+MapaDeErros = Mapping[type[Exception], tuple[int, str, str, str]]
+
+
+@contextmanager
+def traduzir_erros(mapa: MapaDeErros) -> Iterator[None]:
+    """Traduz erros de dominio para `AppError` com `code` estavel (RNF-BE-15).
+
+    Cada feature declara o proprio mapa (ex.: `CUSTOMER_*`, `SUPPLIER_*`); erros fora dele
+    seguem adiante sem traducao. Uma subclasse de um erro mapeado usa a entrada do ancestral
+    mais proximo (busca pela MRO), em vez de cair num `KeyError`.
+    """
+    try:
+        yield
+    except tuple(mapa) as exc:
+        tipo = next(t for t in type(exc).__mro__ if t in mapa)
+        status, code, title, detail = mapa[tipo]
+        raise AppError(status, code, title, detail) from None
 
 
 def problem_response(

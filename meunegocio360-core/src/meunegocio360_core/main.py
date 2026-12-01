@@ -15,6 +15,7 @@ from meunegocio360_core.auth.application.cleanup import CleanupRefreshTokensUseC
 from meunegocio360_core.auth.infra.seed import seed_dev_users
 from meunegocio360_core.cliente.api.router import router as cliente_router
 from meunegocio360_core.empresa.api.router import router as empresa_router
+from meunegocio360_core.fornecedor.api.router import router as fornecedor_router
 from meunegocio360_core.shared.clock import SystemClock
 from meunegocio360_core.shared.config import Settings, get_settings
 from meunegocio360_core.shared.errors import register_error_handlers
@@ -92,6 +93,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ),
             },
             {
+                "name": "Fornecedores",
+                "description": (
+                    "Cadastro de fornecedores da empresa ativa. `ADMIN` e `OPERADOR_FINANCEIRO`; "
+                    "o comercial recebe `403`. Busca por nome (sem acento/caixa) ou documento."
+                ),
+            },
+            {
                 "name": "Empresa",
                 "description": (
                     "Cadastro da empresa única ativa e seus parâmetros. Somente `ADMIN` escreve; "
@@ -110,6 +118,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(empresa_router)
     app.include_router(cliente_router)
+    app.include_router(fornecedor_router)
 
     # Ordem: o ultimo adicionado e o mais externo.
     app.add_middleware(

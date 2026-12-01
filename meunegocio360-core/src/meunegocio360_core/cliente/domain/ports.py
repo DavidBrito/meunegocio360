@@ -3,7 +3,8 @@
 from typing import Protocol, Self
 from uuid import UUID
 
-from meunegocio360_core.cliente.domain.models import Cliente, SituacaoFiltro
+from meunegocio360_core.cliente.domain.models import Cliente
+from meunegocio360_core.shared.pessoa import SituacaoFiltro
 
 
 class VerificadorVinculoCliente(Protocol):

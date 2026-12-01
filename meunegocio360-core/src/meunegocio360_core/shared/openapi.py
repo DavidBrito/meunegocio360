@@ -26,26 +26,66 @@ class ProblemDetail(BaseModel):
     errors: list[FieldError] | None = None
 
 
-def problem_responses(*examples: tuple[int, str, str]) -> dict[int | str, dict[str, Any]]:
-    """Monta ``responses=`` a partir de tuplas ``(status, code, detail)``."""
-    responses: dict[int | str, dict[str, Any]] = {}
+Respostas = dict[int | str, dict[str, Any]]
+
+
+def _exemplos(resposta: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Exemplos nomeados (`code` -> exemplo) de uma resposta, com um ou varios exemplos."""
+    conteudo = resposta["content"]["application/problem+json"]
+    if "examples" in conteudo:
+        return dict(conteudo["examples"])
+    exemplo = conteudo["example"]
+    return {exemplo["code"]: {"summary": exemplo["code"], "value": exemplo}}
+
+
+def mesclar_respostas(*grupos: Respostas) -> Respostas:
+    """Junta grupos de ``responses=`` sem que um status repetido apague o outro.
+
+    Ex.: o ``422`` de regra de negocio de uma rota e o ``422 COMPANY_NOT_ACTIVE`` da empresa
+    ativa viram um so ``422`` com os dois exemplos (``examples``) na Swagger UI.
+    """
+    resultado: Respostas = {}
+    for grupo in grupos:
+        for status, resposta in grupo.items():
+            if status not in resultado:
+                resultado[status] = resposta
+                continue
+            exemplos = {**_exemplos(resultado[status]), **_exemplos(resposta)}
+            resultado[status] = {
+                "model": ProblemDetail,
+                "description": " ou ".join(exemplos),
+                "content": {"application/problem+json": {"examples": exemplos}},
+            }
+    return resultado
+
+
+def problem_responses(*examples: tuple[int, str, str]) -> Respostas:
+    """Monta ``responses=`` a partir de tuplas ``(status, code, detail)``.
+
+    Varias tuplas com o mesmo status viram um so status com varios exemplos.
+    """
+    grupos: list[Respostas] = []
     for status, code, detail in examples:
         slug = code.lower().replace("_", "-")
-        responses[status] = {
-            "model": ProblemDetail,
-            "description": code,
-            "content": {
-                "application/problem+json": {
-                    "example": {
-                        "type": f"https://meunegocio360.com.br/problemas/{slug}",
-                        "title": code,
-                        "status": status,
-                        "detail": detail,
-                        "instance": "/api/v1/auth/...",
-                        "code": code,
-                        "traceId": "9f1c2e7a-0000-0000-0000-000000000000",
-                    }
+        grupos.append(
+            {
+                status: {
+                    "model": ProblemDetail,
+                    "description": code,
+                    "content": {
+                        "application/problem+json": {
+                            "example": {
+                                "type": f"https://meunegocio360.com.br/problemas/{slug}",
+                                "title": code,
+                                "status": status,
+                                "detail": detail,
+                                "instance": "/api/v1/auth/...",
+                                "code": code,
+                                "traceId": "9f1c2e7a-0000-0000-0000-000000000000",
+                            }
+                        }
+                    },
                 }
-            },
-        }
-    return responses
+            }
+        )
+    return mesclar_respostas(*grupos)

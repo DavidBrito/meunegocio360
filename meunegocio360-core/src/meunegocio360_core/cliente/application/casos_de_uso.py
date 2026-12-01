@@ -9,9 +9,10 @@ from meunegocio360_core.cliente.domain.errors import (
     CustomerNotFoundError,
     VersionConflictError,
 )
-from meunegocio360_core.cliente.domain.models import Cliente, DadosCliente, SituacaoFiltro
+from meunegocio360_core.cliente.domain.models import Cliente, DadosCliente
 from meunegocio360_core.cliente.domain.ports import ClienteUnitOfWork, VerificadorVinculoCliente
 from meunegocio360_core.shared.clock import Clock
+from meunegocio360_core.shared.pessoa import SituacaoFiltro
 
 UowFactory = Callable[[], ClienteUnitOfWork]
 
@@ -118,10 +119,12 @@ class AlterarSituacaoCliente:
             cliente = uow.clientes.get(empresa_id, cliente_id, for_update=True)
             if cliente is None:
                 raise CustomerNotFoundError
+            # Idempotente (RN-07): repetir o pedido (mesmo com a versao ja superada) nao muda
+            # nada nem incrementa a versao. A versao so e exigida quando ha mudanca.
+            if cliente.ativo == ativo:
+                return cliente
             if cliente.versao != versao:
                 raise VersionConflictError
-            if cliente.ativo == ativo:
-                return cliente  # idempotente (RN-07): nada muda e a versao nao e incrementada
             cliente.definir_situacao(ativo, agora)
             uow.clientes.save(cliente)
             uow.commit()
