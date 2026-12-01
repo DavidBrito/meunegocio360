@@ -4,6 +4,7 @@ from alembic import context
 from sqlalchemy import create_engine
 
 import meunegocio360_core.auth.infra.models  # noqa: F401 - registra os modelos no metadata
+import meunegocio360_core.catalogo.infra.models  # noqa: F401
 import meunegocio360_core.cliente.infra.models  # noqa: F401
 import meunegocio360_core.empresa.infra.models  # noqa: F401
 import meunegocio360_core.fornecedor.infra.models  # noqa: F401
