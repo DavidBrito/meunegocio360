@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import Field, StringConstraints, field_validator
+from pydantic import Field, StringConstraints, WithJsonSchema, field_validator
 
 from meunegocio360_core.catalogo.domain.models import (
     Categoria,
@@ -21,8 +21,7 @@ from meunegocio360_core.catalogo.domain.models import (
 from meunegocio360_core.shared.schemas import CamelModel
 
 PRECO_MAXIMO = Decimal("9999999999.99")
-_DECIMAL_EM_TEXTO = re.compile(r"-?\d+(\.\d+)?")
-_UNIDADE = re.compile(r"[A-Z0-9]{1,6}")
+_DECIMAL_EM_TEXTO = re.compile(r"-?[0-9]+(\.[0-9]+)?")  # so digitos ASCII
 _VERSAO = Field(ge=0, description="Versão lida (controle otimista, RNF-BE-28).")
 
 
@@ -80,14 +79,22 @@ class ItemPayload(CamelModel):
     unidade: str | None = Field(
         default=None,
         examples=["UN"],
-        description="1 a 6 letras/dígitos, em maiúsculas. Padrão: UN (produto), H (serviço).",
+        description="1 a 6 letras/dígitos (ex.: UN, KG, PÇ, M²), em maiúsculas. Padrão: UN/H.",
     )
-    preco: Annotated[Decimal, Field(ge=0, le=PRECO_MAXIMO, max_digits=12, decimal_places=2)] = (
-        Field(
-            json_schema_extra={"type": "string", "examples": ["89.90"]},
-            description='Decimal em texto, com ponto e até 2 casas (ex.: "89.90"). Mínimo "0".',
-        )
-    )
+    preco: Annotated[
+        Decimal,
+        Field(ge=0, le=PRECO_MAXIMO, max_digits=12, decimal_places=2),
+        # O esquema publicado diz so "string" (numero JSON e recusado, D-136).
+        WithJsonSchema(
+            {
+                "type": "string",
+                "pattern": r"^-?[0-9]+(\.[0-9]+)?$",
+                "examples": ["89.90"],
+                "description": 'Decimal em texto, com ponto e até 2 casas (ex.: "89.90"). '
+                'Mínimo "0", máximo "9999999999.99".',
+            }
+        ),
+    ]
     categoria_id: UUID | None = None
 
     @field_validator("codigo", "descricao")
@@ -104,8 +111,9 @@ class ItemPayload(CamelModel):
         texto = valor.strip().upper()
         if not texto:
             return None
-        if not _UNIDADE.fullmatch(texto):
-            raise ValueError("deve ter de 1 a 6 letras ou dígitos")
+        # Letras e digitos, inclusive com acento e expoente: UN, KG, PÇ, M², M³ (D-137).
+        if len(texto) > 6 or not texto.isalnum():
+            raise ValueError("deve ter de 1 a 6 letras ou dígitos, sem espaços nem pontuação")
         return texto
 
     @field_validator("preco", mode="before")
@@ -118,6 +126,12 @@ class ItemPayload(CamelModel):
         if not _DECIMAL_EM_TEXTO.fullmatch(texto):
             raise ValueError('deve ser um decimal com ponto, ex.: "89.90"')
         return texto
+
+    @field_validator("preco")
+    @classmethod
+    def _sem_zero_negativo(cls, valor: Decimal) -> Decimal:
+        """ "-0.00" e aceito como zero, mas nunca devolvido com sinal."""
+        return valor.copy_abs() if valor == 0 else valor
 
     def para_dominio(self) -> DadosItem:
         return DadosItem(

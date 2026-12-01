@@ -148,6 +148,7 @@ def alterar_situacao(
     ),
     responses=mesclar_respostas(
         problem_responses(
+            VALIDACAO,
             PERMISSAO,
             _NAO_ENCONTRADA,
             (

@@ -116,7 +116,7 @@ def cadastrar(
     response_model=ItemResponse,
     summary="Consulta um item",
     responses=mesclar_respostas(
-        problem_responses(PERMISSAO, _NAO_ENCONTRADO), EMPRESA_ATIVA_RESPONSES
+        problem_responses(VALIDACAO, PERMISSAO, _NAO_ENCONTRADO), EMPRESA_ATIVA_RESPONSES
     ),
 )
 def consultar(
@@ -191,7 +191,9 @@ def alterar_situacao(
         "registrados por cada módulo (ponto de extensão, RN-09)."
     ),
     responses=mesclar_respostas(
-        problem_responses(PERMISSAO, _NAO_ENCONTRADO, (422, "ITEM_HAS_HISTORY", DETALHE_HISTORICO)),
+        problem_responses(
+            VALIDACAO, PERMISSAO, _NAO_ENCONTRADO, (422, "ITEM_HAS_HISTORY", DETALHE_HISTORICO)
+        ),
         EMPRESA_ATIVA_RESPONSES,
     ),
 )

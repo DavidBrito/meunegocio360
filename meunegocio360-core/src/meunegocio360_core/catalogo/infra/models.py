@@ -31,6 +31,8 @@ class CategoriaModel(Base):
         ForeignKeyConstraint(["empresa_id"], ["empresa.id"], name="fk_categoria_empresa"),
         # `ci_ai`: "Informática" e "informatica" sao o MESMO nome (RN-06, ADR 0006).
         UniqueConstraint("empresa_id", "nome", name="uk_categoria_empresa_nome"),
+        # Alvo da FK composta do item: a categoria tem de ser da MESMA empresa (RNF-096).
+        UniqueConstraint("id", "empresa_id", name="uk_categoria_id_empresa"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
@@ -55,7 +57,12 @@ class ItemCatalogoModel(Base):
     __table_args__ = (
         ForeignKeyConstraint(["empresa_id"], ["empresa.id"], name="fk_item_catalogo_empresa"),
         # RESTRICT (padrao): excluir categoria com itens falha no banco, nunca em cascata.
-        ForeignKeyConstraint(["categoria_id"], ["categoria.id"], name="fk_item_catalogo_categoria"),
+        # Composta com a empresa: o banco impede apontar para categoria de outra empresa.
+        ForeignKeyConstraint(
+            ["categoria_id", "empresa_id"],
+            ["categoria.id", "categoria.empresa_id"],
+            name="fk_item_catalogo_categoria",
+        ),
         # Varios NULL sao aceitos: o codigo so e unico quando informado (RN-04).
         UniqueConstraint("empresa_id", "codigo", name="uk_item_catalogo_empresa_codigo"),
         CheckConstraint("tipo IN ('PRODUTO', 'SERVICO')", name="ck_item_catalogo_tipo"),
@@ -70,7 +77,8 @@ class ItemCatalogoModel(Base):
     empresa_id: Mapped[UUID] = mapped_column(Uuid)
     categoria_id: Mapped[UUID | None] = mapped_column(Uuid)
     tipo: Mapped[str] = mapped_column(String(10))
-    codigo: Mapped[str | None] = mapped_column(String(40))
+    # `ci_ai`: "MSE-01" e "mse-01" sao o MESMO codigo (unicidade e busca sem caixa/acento).
+    codigo: Mapped[str | None] = mapped_column(String(40, collation="ci_ai"))
     nome: Mapped[str] = mapped_column(String(150, collation="ci_ai"))
     descricao: Mapped[str | None] = mapped_column(String(500))
     unidade: Mapped[str] = mapped_column(String(6))

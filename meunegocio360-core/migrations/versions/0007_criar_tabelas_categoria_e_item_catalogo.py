@@ -31,6 +31,8 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name="pk_categoria"),
         sa.ForeignKeyConstraint(["empresa_id"], ["empresa.id"], name="fk_categoria_empresa"),
         sa.UniqueConstraint("empresa_id", "nome", name="uk_categoria_empresa_nome"),
+        # Alvo da FK composta do item: a categoria tem de ser da MESMA empresa (RNF-096).
+        sa.UniqueConstraint("id", "empresa_id", name="uk_categoria_id_empresa"),
     )
     op.create_table(
         "item_catalogo",
@@ -38,7 +40,8 @@ def upgrade() -> None:
         sa.Column("empresa_id", sa.Uuid(), nullable=False),
         sa.Column("categoria_id", sa.Uuid(), nullable=True),
         sa.Column("tipo", sa.String(10), nullable=False),
-        sa.Column("codigo", sa.String(40), nullable=True),
+        # `ci_ai`: "MSE-01" e "mse-01" sao o MESMO codigo (como no MySQL do RF original).
+        sa.Column("codigo", sa.String(40, collation="ci_ai"), nullable=True),
         sa.Column("nome", sa.String(150, collation="ci_ai"), nullable=False),
         sa.Column("descricao", sa.String(500), nullable=True),
         sa.Column("unidade", sa.String(6), nullable=False),
@@ -50,9 +53,13 @@ def upgrade() -> None:
         sa.Column("versao", sa.BigInteger(), nullable=False),
         sa.PrimaryKeyConstraint("id", name="pk_item_catalogo"),
         sa.ForeignKeyConstraint(["empresa_id"], ["empresa.id"], name="fk_item_catalogo_empresa"),
-        # RESTRICT (padrao): categoria com itens nunca e excluida em cascata (RN-06).
+        # RESTRICT (padrao): categoria com itens nunca e excluida em cascata (RN-06). Composta
+        # com a empresa: o banco impede apontar para categoria de outra empresa (RNF-096).
+        # MATCH SIMPLE: com `categoria_id` NULL (item sem categoria) a FK nao se aplica.
         sa.ForeignKeyConstraint(
-            ["categoria_id"], ["categoria.id"], name="fk_item_catalogo_categoria"
+            ["categoria_id", "empresa_id"],
+            ["categoria.id", "categoria.empresa_id"],
+            name="fk_item_catalogo_categoria",
         ),
         # Varios NULL sao aceitos: o codigo so e unico quando informado (RN-04, ADR 0002).
         sa.UniqueConstraint("empresa_id", "codigo", name="uk_item_catalogo_empresa_codigo"),
