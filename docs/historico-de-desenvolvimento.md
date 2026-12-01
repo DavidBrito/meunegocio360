@@ -25,7 +25,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 24/11/2026 | 7. RF-BE-003 — clientes (backend) + checagem de collation/unaccent (ADR 0006) | Implementado, verificado e mergeado | PR #7 |
 | 24/11/2026 | 8. RF-FE-003 — clientes (frontend) + testes de visibilidade, busca e validações | Implementado e verificado em Chrome headless (seção 3.9) | PR #8 |
 | 01/12/2026 | 9. RF-BE-004 — fornecedores (backend) + extração do comum de clientes para `shared` | Implementado, revisado e verificado por script HTTP (seção 3.10) | PR #10 |
-| 01/12/2026 | 10. RF-BE-005 — catálogo de produtos, serviços e categorias (backend) | Implementado e verificado por script HTTP (seção 3.11); PR ainda não aberto | branch `feat/rf-be-005-catalogo` |
+| 01/12/2026 | 10. RF-BE-005 — catálogo de produtos, serviços e categorias (backend) | Implementado, revisado e verificado por script HTTP (seção 3.11) | PR #11 |
 
 ---
 
