@@ -132,6 +132,7 @@ meunegocio360-js/src
 │       └── index.js            # API pública da feature
 ├── shared/
 │   ├── ui/                     # componentes compartilhados (sobre react-bootstrap)
+│   ├── cadastro/               # cadastro de pessoa com documento (lista, formulário, seletor, API e hooks), configurado por cliente e fornecedor
 │   ├── lib/                    # cliente HTTP, utilitários
 │   └── styles/                 # tema do Bootstrap (theme.scss) e estilos globais
 └── test/                       # configuração e dados de teste (fase de testes)

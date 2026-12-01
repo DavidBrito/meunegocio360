@@ -350,6 +350,7 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | D-159 | `AcessoNegadoPage` entra por **prop `acessoNegado`**: ele vive em `features/auth` e `shared/` não importa de `features/` (RNF-FE-01). | IA | Mover a página para `shared/`. | — | Fácil |
 | D-160 | `useBuscaClientes` e `useBuscaFornecedores` continuam exportados pelos `index.js` (alias de `config.hooks.useBusca`); a API pública de `clientes` não mudou. | IA | Exportar o objeto `hooks` inteiro. | — | Fácil |
 | D-161 | Perfis de fornecedores (`ADMIN`, `OPERADOR_FINANCEIRO`) em `navigation.js` e na guarda do router, o **inverso** de clientes; o item entra entre Clientes e Empresa (Catálogo entra com o RF-FE-005). | RF-FE-004 | — | O README de clientes foi corrigido: o `financeiro@` agora vê Fornecedores. | Fácil |
+| D-162 | **`PessoaSelect` fica em `shared/cadastro`, não em `shared/ui`** (o RF-FE-004 cita `shared/ui` para o combobox genérico): ele depende de `config.hooks.useBusca` e dos termos do cadastro, então é um seletor de pessoa; não há duplicação. | IA, aceito pelo usuário após a revisão por agente | Separar o combobox puro (ARIA, teclado, `aria-live`) em `shared/ui` e deixar só a busca em `shared/cadastro`. | Se um segundo seletor (ex.: itens do catálogo, RF-FE-005) precisar do mesmo combobox, extrair então. | Fácil |
 
 ---
 

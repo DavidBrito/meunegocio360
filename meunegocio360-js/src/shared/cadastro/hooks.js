@@ -11,6 +11,9 @@ import {
  * TanStack Query cancela a requisição antiga quando os filtros mudam, e `keepPreviousData` mantém
  * a lista anterior na tela enquanto a nova carrega: resposta atrasada nunca sobrescreve a mais
  * recente.
+ *
+ * É uma fábrica de hooks: chame-a SÓ no nível do módulo (como nos `config.js` das features), nunca
+ * dentro de um componente, ou os hooks perdem a identidade estável (regras de hooks do React).
  */
 export function criarHooksCadastro({ recurso, api }) {
   const CHAVE = [recurso]
