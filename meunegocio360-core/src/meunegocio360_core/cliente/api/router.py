@@ -1,7 +1,5 @@
 """Endpoints de clientes (RF-BE-003). Controllers finos (RNF-BE-01)."""
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, Security
@@ -18,7 +16,6 @@ from meunegocio360_core.cliente.api.schemas import (
     ClienteAtualizacao,
     ClientePayload,
     ClienteResponse,
-    SituacaoPayload,
 )
 from meunegocio360_core.cliente.application.casos_de_uso import (
     AlterarSituacaoCliente,
@@ -34,12 +31,13 @@ from meunegocio360_core.cliente.domain.errors import (
     CustomerNotFoundError,
     VersionConflictError,
 )
-from meunegocio360_core.cliente.domain.models import SituacaoFiltro
 from meunegocio360_core.empresa import EMPRESA_ATIVA_RESPONSES, empresa_ativa_id
-from meunegocio360_core.shared.errors import AppError
+from meunegocio360_core.shared.errors import traduzir_erros
 from meunegocio360_core.shared.openapi import bearer_scheme, problem_responses
 from meunegocio360_core.shared.pagination import Page, PageParams, page_params
 from meunegocio360_core.shared.perfil import Perfil
+from meunegocio360_core.shared.pessoa import SituacaoFiltro
+from meunegocio360_core.shared.schemas import SituacaoPayload
 from meunegocio360_core.shared.security import require_perfis
 
 router = APIRouter(prefix="/api/v1/clientes", tags=["Clientes"])
@@ -83,16 +81,6 @@ _NEGOCIO = {
 
 # Ordenacao permitida da listagem (RNF-BE-16): so estes campos.
 _paginacao = page_params(allowed_sort={"nome", "criadoEm"}, default_sort="nome")
-
-
-@contextmanager
-def _erros_de_negocio() -> Iterator[None]:
-    """Traduz erros de dominio para `problem+json` com `code` estavel (RNF-BE-15)."""
-    try:
-        yield
-    except tuple(_NEGOCIO) as exc:
-        status, code, title, detail = _NEGOCIO[type(exc)]
-        raise AppError(status, code, title, detail) from None
 
 
 @router.get(
@@ -156,7 +144,7 @@ def cadastrar(
     empresa_id: UUID = Depends(empresa_ativa_id),
     use_case: CadastrarCliente = Depends(get_cadastrar_cliente),
 ) -> ClienteResponse:
-    with _erros_de_negocio():
+    with traduzir_erros(_NEGOCIO):
         cliente = use_case.execute(empresa_id, body.para_dominio())
     response.headers["Location"] = f"/api/v1/clientes/{cliente.id}"
     return ClienteResponse.de(cliente)
@@ -174,7 +162,7 @@ def consultar(
     empresa_id: UUID = Depends(empresa_ativa_id),
     use_case: ObterCliente = Depends(get_obter_cliente),
 ) -> ClienteResponse:
-    with _erros_de_negocio():
+    with traduzir_erros(_NEGOCIO):
         return ClienteResponse.de(use_case.execute(empresa_id, cliente_id))
 
 
@@ -200,7 +188,7 @@ def atualizar(
     empresa_id: UUID = Depends(empresa_ativa_id),
     use_case: AtualizarCliente = Depends(get_atualizar_cliente),
 ) -> ClienteResponse:
-    with _erros_de_negocio():
+    with traduzir_erros(_NEGOCIO):
         cliente = use_case.execute(empresa_id, cliente_id, body.para_dominio(), body.versao)
     return ClienteResponse.de(cliente)
 
@@ -229,7 +217,7 @@ def alterar_situacao(
     empresa_id: UUID = Depends(empresa_ativa_id),
     use_case: AlterarSituacaoCliente = Depends(get_alterar_situacao_cliente),
 ) -> ClienteResponse:
-    with _erros_de_negocio():
+    with traduzir_erros(_NEGOCIO):
         return ClienteResponse.de(use_case.execute(empresa_id, cliente_id, body.ativo, body.versao))
 
 
@@ -262,6 +250,6 @@ def excluir(
     empresa_id: UUID = Depends(empresa_ativa_id),
     use_case: ExcluirCliente = Depends(get_excluir_cliente),
 ) -> Response:
-    with _erros_de_negocio():
+    with traduzir_erros(_NEGOCIO):
         use_case.execute(empresa_id, cliente_id)
     return Response(status_code=204)

@@ -1,10 +1,9 @@
 """Repositorio e Unit of Work do cliente. Toda consulta filtra por `empresa_id` (RNF-096)."""
 
-import re
 from typing import Self
 from uuid import UUID
 
-from sqlalchemy import String, exists, func, literal, or_, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.orm.exc import StaleDataError
@@ -13,17 +12,16 @@ from meunegocio360_core.cliente.domain.errors import (
     CustomerDocumentDuplicateError,
     VersionConflictError,
 )
-from meunegocio360_core.cliente.domain.models import Cliente, SituacaoFiltro, TipoPessoa
+from meunegocio360_core.cliente.domain.models import Cliente
 from meunegocio360_core.cliente.infra.models import ClienteModel
-from meunegocio360_core.shared.busca import escape_like
+from meunegocio360_core.shared.busca import filtro_nome_ou_documento, filtro_situacao
+from meunegocio360_core.shared.pessoa import SituacaoFiltro, TipoPessoa
 
 # Restricoes do banco -> erro de negocio (RNF-BE-15: nunca um 500 generico).
 _CONSTRAINTS = {"uk_cliente_empresa_documento": CustomerDocumentDuplicateError}
 
 # Campos de ordenacao permitidos (nome do contrato -> coluna). `nome` usa a collation ci_ai.
 _ORDENACAO = {"nome": ClienteModel.nome, "criadoEm": ClienteModel.criado_em}
-
-_SO_DIGITOS_E_MASCARA = re.compile(r"[\d.\-/\s]+")
 
 
 def _traduzir(exc: IntegrityError) -> Exception:
@@ -46,28 +44,6 @@ def _to_domain(model: ClienteModel) -> Cliente:
         atualizado_em=model.atualizado_em,
         versao=model.versao,
     )
-
-
-def _filtro_busca(q: str | None):  # noqa: ANN202
-    """RN-08. Nome: "contem", sem acento e sem caixa. Documento: prefixo dos digitos.
-
-    O "contem" NAO pode usar a collation nao deterministica da coluna (o PostgreSQL nao
-    suporta LIKE com ela, ADR 0006): normaliza-se com `lower(f_unaccent(...))` e compara-se
-    com `COLLATE "default"`. O `q` vai como parametro vinculado, com curingas escapados.
-    """
-    texto = (q or "").strip()
-    if not texto:
-        return None
-    termo = func.lower(func.f_unaccent(literal(escape_like(texto), String), type_=String))
-    nome_normalizado = func.lower(func.f_unaccent(ClienteModel.nome, type_=String)).collate(
-        "default"
-    )
-    condicoes = [nome_normalizado.like(func.concat("%", termo, "%"), escape="\\")]
-    if _SO_DIGITOS_E_MASCARA.fullmatch(texto):
-        digitos = re.sub(r"\D", "", texto)
-        if digitos:
-            condicoes.append(ClienteModel.documento.like(f"{digitos}%"))
-    return or_(*condicoes)
 
 
 class SqlAlchemyClienteRepository:
@@ -104,14 +80,12 @@ class SqlAlchemyClienteRepository:
         sort_field: str,
         descending: bool,
     ) -> tuple[list[Cliente], int]:
-        condicoes = [ClienteModel.empresa_id == empresa_id]
-        if situacao is SituacaoFiltro.ATIVO:
-            condicoes.append(ClienteModel.ativo.is_(True))
-        elif situacao is SituacaoFiltro.INATIVO:
-            condicoes.append(ClienteModel.ativo.is_(False))
-        busca = _filtro_busca(q)
-        if busca is not None:
-            condicoes.append(busca)
+        # RN-07 (situacao) e RN-08 (nome "contem" sem acento/caixa ou prefixo do documento).
+        filtros = (
+            filtro_situacao(ClienteModel.ativo, situacao),
+            filtro_nome_ou_documento(ClienteModel.nome, ClienteModel.documento, q),
+        )
+        condicoes = [ClienteModel.empresa_id == empresa_id, *(f for f in filtros if f is not None)]
 
         coluna = _ORDENACAO[sort_field]
         ordem = coluna.desc() if descending else coluna.asc()

@@ -37,7 +37,7 @@ class ClienteModel(Base):
     empresa_id: Mapped[UUID] = mapped_column(Uuid)
     tipo_pessoa: Mapped[str] = mapped_column(String(10))
     # `ci_ai`: igualdade e ordenacao sem acento/caixa (ADR 0006). O "contem" NAO usa esta
-    # collation (nao suporta LIKE): ver `repositories._filtro_busca`.
+    # collation (nao suporta LIKE): ver `shared.busca.filtro_nome_ou_documento`.
     nome: Mapped[str] = mapped_column(String(150, collation="ci_ai"))
     documento: Mapped[str] = mapped_column(String(14))
     email: Mapped[str | None] = mapped_column(String(160))

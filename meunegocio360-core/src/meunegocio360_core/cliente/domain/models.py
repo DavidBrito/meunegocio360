@@ -2,19 +2,9 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from enum import StrEnum
 from uuid import UUID
 
-
-class TipoPessoa(StrEnum):
-    FISICA = "FISICA"  # documento = CPF (11 digitos)
-    JURIDICA = "JURIDICA"  # documento = CNPJ (14 digitos)
-
-
-class SituacaoFiltro(StrEnum):
-    ATIVO = "ATIVO"
-    INATIVO = "INATIVO"
-    TODOS = "TODOS"
+from meunegocio360_core.shared.pessoa import TipoPessoa
 
 
 @dataclass(slots=True)

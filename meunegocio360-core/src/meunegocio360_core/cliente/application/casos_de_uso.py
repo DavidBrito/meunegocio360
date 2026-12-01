@@ -9,9 +9,10 @@ from meunegocio360_core.cliente.domain.errors import (
     CustomerNotFoundError,
     VersionConflictError,
 )
-from meunegocio360_core.cliente.domain.models import Cliente, DadosCliente, SituacaoFiltro
+from meunegocio360_core.cliente.domain.models import Cliente, DadosCliente
 from meunegocio360_core.cliente.domain.ports import ClienteUnitOfWork, VerificadorVinculoCliente
 from meunegocio360_core.shared.clock import Clock
+from meunegocio360_core.shared.pessoa import SituacaoFiltro
 
 UowFactory = Callable[[], ClienteUnitOfWork]
 
