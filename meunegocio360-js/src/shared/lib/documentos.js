@@ -1,5 +1,5 @@
 // Máscaras e validações de documentos (RNF-FE-28). Funções únicas, sem pacote adicional
-// (RNF-015): a API recebe CNPJ e telefone somente com dígitos.
+// (RNF-015): a API recebe CPF, CNPJ e telefone somente com dígitos.
 
 export const somenteDigitos = (valor = '') => String(valor).replace(/\D/g, '')
 

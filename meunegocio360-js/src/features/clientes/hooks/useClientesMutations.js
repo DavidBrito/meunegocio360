@@ -2,17 +2,17 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import * as clientesApi from '../api/clientesApi.js'
 import { CHAVE_CLIENTES } from './useBuscaClientes.js'
 
-/** Cadastro (sem `cliente`) ou edição (com `cliente`; envia a `versao` lida, RNF-BE-28). */
-export function useSalvarCliente(cliente) {
+/**
+ * Cadastro (sem `id`) ou edição (com `id`). Na edição, `versao` vem no payload: é a versão que o
+ * formulário leu junto com os valores exibidos (RNF-BE-28), e não a do cache, que um refetch em
+ * segundo plano pode ter trocado.
+ */
+export function useSalvarCliente(id = null) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (payload) =>
-      cliente
-        ? clientesApi.atualizarCliente({
-            id: cliente.id,
-            versao: cliente.versao,
-            ...payload,
-          })
+    mutationFn: ({ versao, ...payload }) =>
+      id
+        ? clientesApi.atualizarCliente({ id, versao, ...payload })
         : clientesApi.cadastrarCliente(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CHAVE_CLIENTES })

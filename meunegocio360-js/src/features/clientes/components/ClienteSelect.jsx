@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import Button from 'react-bootstrap/Button'
 import Form from 'react-bootstrap/Form'
 import { formatarDocumento } from '../../../shared/lib/documentos.js'
@@ -13,21 +13,37 @@ const MINIMO_CARACTERES = 2
  * somente clientes ATIVOS (`size=10`). Usa a MESMA busca da lista (`useBuscaClientes`).
  * Teclado: setas navegam, Enter seleciona, Esc fecha, Tab sai.
  * `onChange` recebe `{ id, nome, documento }` (ou `null` ao limpar o texto).
+ * `mensagemErro` (com `invalid`) aparece abaixo do campo e é ligada a ele por `aria-describedby`.
  */
 export default function ClienteSelect({
   value = null,
   onChange,
   label = 'Cliente',
   invalid = false,
+  mensagemErro = '',
   disabled = false,
   id,
 }) {
   const gerado = useId()
   const base = id ?? `cliente-select-${gerado}`
   const idLista = `${base}-lista`
+  const idDica = `${base}-dica`
+  const idErro = `${base}-erro`
+  const campo = useRef(null)
   const [texto, setTexto] = useState(value?.nome ?? '')
   const [aberto, setAberto] = useState(false)
   const [indiceAtivo, setIndiceAtivo] = useState(0)
+
+  // `value` trocado por fora (ex.: reset do formulário pai) atualiza o texto. Compara pelo `id`
+  // (o pai pode criar um objeto novo a cada render). Se virou `null` enquanto a pessoa digita,
+  // foi o próprio `aoDigitar` que limpou a seleção: o texto fica.
+  const idValor = value?.id ?? null
+  const [idAnterior, setIdAnterior] = useState(idValor)
+  if (idValor !== idAnterior) {
+    setIdAnterior(idValor)
+    if (value) setTexto(value.nome)
+    else if (!aberto) setTexto('')
+  }
   const termo = useDebouncedValue(texto.trim(), 400)
   // Só pesquisa quando a pessoa está digitando (não ao exibir o cliente já escolhido).
   const digitando = aberto && texto.trim().length >= MINIMO_CARACTERES
@@ -54,6 +70,7 @@ export default function ClienteSelect({
   }
 
   function selecionar(cliente) {
+    if (!cliente) return
     setTexto(cliente.nome)
     setAberto(false)
     onChange?.({
@@ -74,7 +91,8 @@ export default function ClienteSelect({
     if (evento.key === 'ArrowDown') {
       evento.preventDefault()
       setAberto(true)
-      setIndiceAtivo(Math.min(indice + 1, itens.length - 1))
+      // Sem itens (buscando ou nenhum resultado) o índice fica em 0, nunca em -1.
+      setIndiceAtivo(Math.max(Math.min(indice + 1, itens.length - 1), 0))
     } else if (evento.key === 'ArrowUp') {
       evento.preventDefault()
       setIndiceAtivo(Math.max(indice - 1, 0))
@@ -83,15 +101,20 @@ export default function ClienteSelect({
       selecionar(itens[indice])
     } else if (evento.key === 'Escape') {
       setAberto(false)
-    } else if (evento.key === 'Tab') {
-      setAberto(false)
     }
   }
 
+  // Fecha só quando o foco sai do componente inteiro: o "Tentar novamente" abaixo do campo
+  // precisa continuar montado quando recebe o foco (Tab ou clique).
+  function aoSairDoComponente(evento) {
+    if (!evento.currentTarget.contains(evento.relatedTarget)) setAberto(false)
+  }
+
   return (
-    <div className="position-relative">
+    <div className="position-relative" onBlur={aoSairDoComponente}>
       <Form.Label htmlFor={base}>{label}</Form.Label>
       <Form.Control
+        ref={campo}
         id={base}
         type="text"
         role="combobox"
@@ -100,6 +123,9 @@ export default function ClienteSelect({
         disabled={disabled}
         isInvalid={invalid}
         aria-invalid={invalid ? 'true' : 'false'}
+        aria-describedby={
+          invalid && mensagemErro ? `${idDica} ${idErro}` : idDica
+        }
         aria-expanded={listaVisivel}
         aria-controls={idLista}
         aria-autocomplete="list"
@@ -109,9 +135,13 @@ export default function ClienteSelect({
         onChange={aoDigitar}
         onKeyDown={aoTeclar}
         onFocus={() => setAberto(true)}
-        onBlur={() => setAberto(false)}
       />
-      <Form.Text>
+      {invalid && mensagemErro && (
+        <Form.Control.Feedback type="invalid" id={idErro}>
+          {mensagemErro}
+        </Form.Control.Feedback>
+      )}
+      <Form.Text id={idDica}>
         Digite ao menos {MINIMO_CARACTERES} caracteres do nome ou do documento.
       </Form.Text>
 
@@ -154,7 +184,10 @@ export default function ClienteSelect({
                 variant="link"
                 size="sm"
                 className="p-0"
-                onClick={() => busca.refetch()}
+                onClick={() => {
+                  busca.refetch()
+                  campo.current?.focus() // o botão some quando a busca volta
+                }}
               >
                 Tentar novamente
               </Button>

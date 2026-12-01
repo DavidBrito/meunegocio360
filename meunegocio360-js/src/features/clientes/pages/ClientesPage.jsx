@@ -43,7 +43,8 @@ export default function ClientesPage() {
   const [erroExcluir, setErroExcluir] = useState(null)
   const [negado, setNegado] = useState(false)
 
-  if (negado) return <AcessoNegadoPage />
+  if (negado || consulta.error?.code === 'ACCESS_DENIED')
+    return <AcessoNegadoPage />
 
   const dados = consulta.data
   const clientes = dados?.content ?? []
@@ -54,7 +55,7 @@ export default function ClientesPage() {
   const falha = (texto, extra = {}) =>
     setAviso({ tipo: 'erro', texto, ...extra })
 
-  function tratarErroGeral(erro) {
+  function tratarErroGeral(erro, repetir = null) {
     if (erro.code === 'ACCESS_DENIED') setNegado(true)
     else if (erro.code === 'COMPANY_NOT_ACTIVE')
       falha('Cadastre ou ative a empresa para continuar.', { empresa: true })
@@ -66,7 +67,13 @@ export default function ClientesPage() {
         'Este cliente foi alterado por outra pessoa. A lista foi atualizada.',
       )
       queryClient.invalidateQueries({ queryKey: CHAVE_CLIENTES })
-    } else falha('Não foi possível concluir a ação agora. Tente novamente.')
+    } else
+      falha(
+        'Não foi possível concluir a ação agora. Tente novamente.',
+        repetir
+          ? { acao: { rotulo: 'Tentar novamente', aoClicar: repetir } }
+          : {},
+      )
   }
 
   async function alterarSituacao(cliente, ativo) {
@@ -79,7 +86,7 @@ export default function ClientesPage() {
       })
       sucesso(ativo ? 'Cliente reativado.' : 'Cliente inativado.')
     } catch (erro) {
-      tratarErroGeral(erro)
+      tratarErroGeral(erro, () => alterarSituacao(cliente, ativo))
     } finally {
       setInativando(null)
     }
@@ -97,7 +104,10 @@ export default function ClientesPage() {
     } catch (erro) {
       if (erro.code === 'CUSTOMER_HAS_HISTORY') {
         setErroExcluir(MSG_HISTORICO) // erro de negócio claro, nunca genérico (RNF-097)
-      } else if (erro.code === 'CUSTOMER_NOT_FOUND') {
+      } else if (
+        erro.code === 'CUSTOMER_NOT_FOUND' ||
+        erro.code === 'COMPANY_NOT_ACTIVE'
+      ) {
         setExcluindo(null)
         tratarErroGeral(erro)
       } else if (erro.code === 'ACCESS_DENIED') {
@@ -136,7 +146,7 @@ export default function ClientesPage() {
         </Alert>
       )}
       {aviso?.tipo === 'erro' && (
-        <ErrorAlert className="mb-3">
+        <ErrorAlert className="mb-3" acao={aviso.acao}>
           {aviso.texto}{' '}
           {aviso.empresa && <Link to="/empresa">Ir para a empresa</Link>}
         </ErrorAlert>
@@ -163,7 +173,17 @@ export default function ClientesPage() {
           </ErrorAlert>
         ) : clientes.length === 0 ? (
           <div className="text-center py-5" role="status">
-            {comFiltro ? (
+            {filtros.pagina > 1 && dados.totalElements > 0 ? (
+              <>
+                <p>Esta página não existe.</p>
+                <Button
+                  variant="outline-dark"
+                  onClick={() => atualizar({ pagina: 1 }, { substituir: true })}
+                >
+                  Ir para a primeira página
+                </Button>
+              </>
+            ) : comFiltro ? (
               <>
                 <p>Nenhum cliente encontrado para a busca.</p>
                 <Button variant="outline-dark" onClick={limpar}>

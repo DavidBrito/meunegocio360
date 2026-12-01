@@ -25,7 +25,8 @@ export default function ClienteFormPage() {
 
   if (edicao && consulta.isPending) return <PageLoading compacto />
 
-  if (edicao && consulta.isError) {
+  // Só sem dados: se um refetch em segundo plano falhar, o formulário (e o que foi digitado) fica.
+  if (edicao && consulta.isError && !consulta.data) {
     const naoExiste =
       consulta.error.code === 'CUSTOMER_NOT_FOUND' ||
       consulta.error.code === 'VALIDATION_ERROR'

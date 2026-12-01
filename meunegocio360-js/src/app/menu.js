@@ -2,8 +2,7 @@ import { PERFIS, TODOS_OS_PERFIS } from '../shared/lib/perfis.js'
 
 /**
  * Itens do menu e perfis que os veem (RF-FE-002, RNF-FE-16: só UX; a autorização real é do
- * backend). Cada RF seguinte acrescenta o seu item aqui, por exemplo:
- * { rotulo: 'Clientes', to: '/clientes', perfis: [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL] }.
+ * backend). Cada RF seguinte acrescenta o seu item aqui, como o de Clientes (RF-FE-003).
  */
 export const ITENS_MENU = [
   { rotulo: 'Início', to: '/', perfis: TODOS_OS_PERFIS },

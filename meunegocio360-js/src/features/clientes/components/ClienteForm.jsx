@@ -45,7 +45,9 @@ export default function ClienteForm({
   aoRecarregar,
   aoNegar,
 }) {
-  const salvar = useSalvarCliente(cliente)
+  const salvar = useSalvarCliente(cliente?.id ?? null)
+  // Versão lida junto com os valores iniciais; só muda em "Recarregar dados".
+  const [versao, setVersao] = useState(cliente?.versao)
   const [erro, setErro] = useState(null)
   const [aviso, setAviso] = useState(null)
   const enviando = useRef(false) // impede envio duplicado antes do próximo render
@@ -72,7 +74,10 @@ export default function ClienteForm({
   const enviar = handleSubmit(async (valores) => {
     setErro(null)
     try {
-      const salvo = await salvar.mutateAsync(paraPayload(valores))
+      const salvo = await salvar.mutateAsync({
+        ...paraPayload(valores),
+        versao,
+      })
       aoSalvar?.(salvo)
     } catch (falha) {
       tratarFalha(falha)
@@ -103,6 +108,8 @@ export default function ClienteForm({
       setErro('empresa')
     } else if (falha.code === 'VERSION_CONFLICT') {
       setErro('conflito')
+    } else if (falha.code === 'CUSTOMER_NOT_FOUND') {
+      setErro('inexistente')
     } else if (falha.code === 'ACCESS_DENIED') {
       aoNegar?.()
     } else if (falha.code === 'VALIDATION_ERROR') {
@@ -121,7 +128,10 @@ export default function ClienteForm({
 
   async function recarregar() {
     const dados = await aoRecarregar?.()
-    if (dados) reset(deCliente(dados))
+    if (dados) {
+      reset(deCliente(dados))
+      setVersao(dados.versao)
+    }
     setErro(null)
   }
 
@@ -175,7 +185,16 @@ export default function ClienteForm({
           </Alert.Link>
         </Alert>
       )}
-      {erro && erro !== 'empresa' && (
+      {erro === 'inexistente' && (
+        <Alert variant="danger" className="mb-3">
+          Este cliente não existe mais; ele pode ter sido excluído por outra
+          pessoa.{' '}
+          <Alert.Link as={Link} to="/clientes">
+            Voltar para a lista de clientes
+          </Alert.Link>
+        </Alert>
+      )}
+      {erro && erro !== 'empresa' && erro !== 'inexistente' && (
         <ErrorAlert acao={acao} className="mb-3">
           {MENSAGENS[erro]}
         </ErrorAlert>
@@ -188,13 +207,14 @@ export default function ClienteForm({
         <legend className="fs-6 fw-normal">
           Tipo de pessoa <span aria-hidden="true">*</span>
         </legend>
-        <div role="radiogroup" aria-label="Tipo de pessoa">
+        <div>
           <Form.Check
             inline
             type="radio"
             id="cliente-tipo-fisica"
             label="Pessoa física"
             value={TIPOS_PESSOA.FISICA}
+            {...invalido('tipoPessoa')}
             {...register('tipoPessoa', { onChange: aoTrocarTipo })}
           />
           <Form.Check
@@ -203,6 +223,7 @@ export default function ClienteForm({
             id="cliente-tipo-juridica"
             label="Pessoa jurídica"
             value={TIPOS_PESSOA.JURIDICA}
+            {...invalido('tipoPessoa')}
             {...register('tipoPessoa', { onChange: aoTrocarTipo })}
           />
         </div>

@@ -15,8 +15,7 @@ export default function ClienteSelectDevPage() {
         </Card.Body>
       </Card>
       <p>
-        Selecionado:{' '}
-        <code data-testid="selecionado">{JSON.stringify(escolhido)}</code>
+        Selecionado: <code>{JSON.stringify(escolhido)}</code>
       </p>
     </>
   )

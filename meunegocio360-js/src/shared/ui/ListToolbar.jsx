@@ -40,6 +40,7 @@ export default function ListToolbar({
             id="lista-busca"
             type="search"
             autoComplete="off"
+            maxLength={160} // limite de `q` na API (RF-BE-003)
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
           />
