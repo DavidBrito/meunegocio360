@@ -28,7 +28,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 01/12/2026 | 10. RF-BE-005 — catálogo de produtos, serviços e categorias (backend) | Implementado, revisado e verificado por script HTTP (seção 3.11) | PR #11 |
 | 01/12/2026 | 11. Requisitos do professor: RF-FE-006 (menu e rodapé) incorporado à documentação | `RF-FE-006.md` copiado, índices e adendo do RF-FE-002 atualizados (seção 3.12) | commit `7400389` do professor |
 | 01/12/2026 | 12. RF-FE-006 — menu de navegação e rodapé (frontend) | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificação manual no navegador pendente (seção 3.12) | PR #12 (empilhado no #11) |
-| 01/12/2026 | 13. RF-FE-004 — fornecedores (frontend) + extração do comum de clientes para `shared/cadastro` | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificação manual no navegador pendente (seção 3.13) | PR #13 |
+| 01/12/2026 | 13. RF-FE-004 — fornecedores (frontend) + extração do comum de clientes para `shared/cadastro` | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificada em Chrome headless (seção 3.13) | PR #13 |
 
 ---
 
@@ -411,11 +411,12 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 22. **Rodar axe/Lighthouse** e testar com leitor de tela a barra e o rodapé novos (RF-FE-006; não medido).
 
 23. **Telas de erro de conexão** (`EmpresaProvider` e `SessionRestoreError`) seguem com `min-vh-100` próprio e sem rodapé: o RF-FE-006 cita "páginas de erro" entre as que têm rodapé, mas também diz que as transitórias não têm; decidir se são transitórias (RF-FE-006).
-24. **Verificar no navegador o RF-FE-004** (3 roteiros do README) e a **paridade de clientes** após a extração para `shared/cadastro` (D-158): lint, formatação e build passaram, mas nada foi exercitado no navegador.
+24. **Completar a verificação do RF-FE-004** no que o Chrome headless não cobriu: perfil `ADMIN` nas telas de fornecedores e largura de 768 px (os 3 roteiros e a paridade de clientes passaram, ver 5.1).
 25. **Exercitar `SUPPLIER_HAS_HISTORY` de verdade** no frontend quando existir compras ou contas a pagar (hoje só com a resposta simulada no DevTools; junto da 15).
 26. **Rodar axe/Lighthouse** na lista, no formulário e no seletor de fornecedores (RF-FE-004; não medido).
 
 ### 5.1 Resolvidas
 
+- **Verificação do RF-FE-004 e paridade de clientes** após a extração para `shared/cadastro` (D-158): os 3 roteiros do README rodaram em Chrome headless (CDP) contra o backend e o Vite reais; todos os checks passaram (acesso por perfil sem requisição, cadastro, busca sem acento, paginação, `SUPPLIER_HAS_HISTORY` simulado, seletor, clientes iguais ao RF-FE-003, 360 px sem rolagem horizontal). Script descartável fora do repositório (D-058).
 - **Validar a busca sem acento no PostgreSQL** (collation ICU não determinística + `unaccent`, ADR 0002): feito antes do RF-BE-003; a estratégia foi ajustada no [ADR 0006](./adr/0006-busca-sem-acento-e-caixa.md) (D-100). O que falta confirmar no Render está no item 9.
 - **Ordem de merge** do adendo `feat/rf-be-002-empresas-inativas` e do `feat/rf-fe-002-empresa`: mergeados nessa ordem (PR #5 e PR #6).
