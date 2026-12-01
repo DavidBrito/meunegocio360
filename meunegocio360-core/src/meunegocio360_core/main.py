@@ -13,6 +13,8 @@ from meunegocio360_core.auth.api.dependencies import get_hasher, get_jwt_service
 from meunegocio360_core.auth.api.router import router as auth_router
 from meunegocio360_core.auth.application.cleanup import CleanupRefreshTokensUseCase
 from meunegocio360_core.auth.infra.seed import seed_dev_users
+from meunegocio360_core.catalogo.api.router_categorias import router as categorias_router
+from meunegocio360_core.catalogo.api.router_itens import router as itens_router
 from meunegocio360_core.cliente.api.router import router as cliente_router
 from meunegocio360_core.empresa.api.router import router as empresa_router
 from meunegocio360_core.fornecedor.api.router import router as fornecedor_router
@@ -100,6 +102,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ),
             },
             {
+                "name": "Catálogo",
+                "description": (
+                    "Produtos e serviços (`/itens-catalogo`) e categorias (`/categorias`) da "
+                    "empresa ativa. `ADMIN` e `OPERADOR_COMERCIAL`; o financeiro recebe `403`. "
+                    "Preço em texto decimal; `tipo=PRODUTO` nunca traz serviços."
+                ),
+            },
+            {
                 "name": "Empresa",
                 "description": (
                     "Cadastro da empresa única ativa e seus parâmetros. Somente `ADMIN` escreve; "
@@ -119,6 +129,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(empresa_router)
     app.include_router(cliente_router)
     app.include_router(fornecedor_router)
+    app.include_router(itens_router)
+    app.include_router(categorias_router)
 
     # Ordem: o ultimo adicionado e o mais externo.
     app.add_middleware(
