@@ -22,7 +22,8 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 24/11/2026 | 4. RF-BE-002 — empresa e perfis (backend) | Implementado, verificado e mergeado | PR #3 (chore) e PR #4 (RF-BE-002), mergeados |
 | 24/11/2026 | 5. Adendo ao RF-BE-002: `GET /empresa/inativas` | Endpoint de empresas inativas (reativação), paginação compartilhada | branch `feat/rf-be-002-empresas-inativas` |
 | 24/11/2026 | 6. RF-FE-002 — empresa, layout e guardas (frontend) | Implementado, verificado e mergeado | PR #5 (adendo backend) e PR #6 (frontend) |
-| 24/11/2026 | 7. RF-BE-003 — clientes (backend) + checagem de collation/unaccent (ADR 0006) | Implementado e verificado (seção 3.8); PR ainda não aberto | branch `feat/rf-be-003-clientes` |
+| 24/11/2026 | 7. RF-BE-003 — clientes (backend) + checagem de collation/unaccent (ADR 0006) | Implementado, verificado e mergeado | PR #7 |
+| 24/11/2026 | 8. RF-FE-003 — clientes (frontend) + testes de visibilidade, busca e validações | Implementado e verificado em Chrome headless (seção 3.9) | PR #8 |
 
 ---
 
@@ -92,6 +93,15 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > . Antes faça uma checagem rápida de collation e unaccent para atender a ADR 0002
 
 *(Pedido anterior, de fechamento do RF-FE-002: "Faça o push e abra os PRs".)*
+
+### P12 — Implementar o RF-FE-003 (modo `/plan`)
+> @docs/requisitos/GERAIS.md @docs/requisitos/backend/RNF-FE.md
+>
+> Atue como desenvolvedor de software sênior.
+>
+> Implemente o requisito RF-FE-003. Considerando as especificações gerais do projeto e específicas dessa funcionalidade. . Faça testes de visibilidade de usuários diferentes, busca, validações em campos de cadastro.
+
+*(Resposta do autor à pergunta do plano: os testes são executados por mim com scripts descartáveis fora do repositório e relatados; sem Playwright/Vitest no repositório antes da fase de testes.)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -225,6 +235,27 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | D-107 | **Perfil antes da empresa**: o `403` do financeiro vem antes do `422` por falta de empresa (as dependências do router rodam primeiro). | IA | Inverter a ordem. | Evita revelar o estado da empresa a quem não tem acesso. | Fácil |
 | D-108 | `ExcluirCliente` consulta os verificadores **registrados a cada chamada** (`registrar_verificador_vinculo`), sem acoplar a `cliente` a vendas/OS. | IA (RN-06) | Consulta direta às tabelas de vendas (proibida). | Quem criar vínculos precisa lembrar de registrar o seu verificador na inicialização (risco de esquecer e permitir excluir cliente com histórico). | Médio |
 
+### 3.9 RF-FE-003 — Clientes (frontend)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-110 | `page` na **URL é 1-based**; a conversão para a API (0-based) fica em `clientesApi`. Valores padrão ficam fora da URL e mudar filtro volta à página 1 (`useUrlFilters`). | IA | Reusar o 0-based da API na URL. | Links antigos com `?page=0` viram página 1 (valor inválido é ignorado). | Fácil |
+| D-111 | Lista no mobile = **cartões**; no desktop = tabela com `caption` e `th scope`. | IA | Tabela com rolagem interna. | Dois markups da mesma lista (um oculto por CSS). | Fácil |
+| D-112 | Busca da lista dispara com qualquer termo; o `ClienteSelect` exige **2+ caracteres** (como o RF). | IA | Mesmo mínimo nas duas. | — | Fácil |
+| D-113 | **Reativar sem confirmação**; inativar e excluir pedem (como a empresa, D-089). | IA | Confirmar também. | Ação reversível. | Fácil |
+| D-114 | Mensagens de sucesso por estado/`location.state` (`role="status"`), sem biblioteca de toast. | IA (RNF-015) | Toast. | Reaparece ao recarregar (estado do histórico). | Fácil |
+| D-115 | `CUSTOMER_HAS_HISTORY` verificado por **interceptação de rede** (resposta simulada), pois ainda não há vínculos reais. | IA (o RF prevê "resposta simulada") | MSW (fase de testes). | Cenário só é real quando existir um módulo com vínculos (vendas). | Fácil |
+| D-116 | `ConfirmModal` ganhou `erro` e `acaoAlternativa` (compatível). | IA | Modal próprio da exclusão. | — | Fácil |
+| D-117 | Tipo de pessoa vem com **"Pessoa física" pré-selecionado**. | IA | Sem seleção inicial (RF cita a mensagem "Selecione o tipo de pessoa."). | A mensagem fica como salvaguarda. | Fácil |
+| D-118 | Troca de tipo: se os dígitos **excedem** o tamanho do novo tipo, o documento é limpo com aviso; senão é re-mascarado e revalidado. | IA (RF-FE-003) | Limpar sempre. | 11 dígitos de CPF virando CNPJ ficam como CNPJ parcial (inválido até completar). | Fácil |
+| D-119 | A resposta atrasada não sobrescreve a nova: `signal` do TanStack Query + `keepPreviousData`, **verificado** retendo a resposta de `q=jo` até depois de `q=jose`. | IA | `useEffect` + `fetch`. | — | Médio |
+| D-120 | A guarda de perfil (`RequireRole`) vem **antes** da página: o financeiro vê "Acesso negado" sem nenhuma requisição `/clientes` (**verificado**). | IA | Esconder só o menu. | A consulta da empresa (uma por sessão) continua ocorrendo. | Fácil |
+| D-121 | Na edição, a `versao` enviada no PUT é a que o formulário **leu junto com os valores exibidos** (estado do `ClienteForm`, trocada só em "Recarregar dados"), e não a do cache. | IA, a partir da revisão por agente sem contexto | `refetchOnMount: 'always'` esperando o dado novo antes de montar o formulário. | Sem isso, um refetch em segundo plano trocava só a versão e o PUT apagava a alteração de outra pessoa (**verificado** o conflito). | Fácil |
+| D-122 | Alvos de 44 px resolvidos **no tema**: `$input-btn-padding-y-sm`, `$pagination-padding-y` e largura mínima do `.page-link`. | IA (revisão) | Tirar `size="sm"` só dos botões de clientes. | Afeta todos os botões `sm` (login, empresa, alertas, modais): ficam mais altos. | Fácil |
+| D-123 | `$component-active-color: $preto` no tema: item ativo (sugestões, página atual, dropdown) em Preto sobre o Laranja (4,8:1). | IA (revisão) | Sobrescrever só lista e paginação. | Também deixa Preto o ícone de checkbox/rádio marcados. | Fácil |
+| D-124 | `ClienteSelect` fecha só quando o foco **sai do componente** (`relatedTarget`), e não no `blur` do campo; Tab não fecha mais por conta própria. | IA (revisão) | Mostrar o erro fora da área que abre/fecha. | O "Tentar novamente" agora é alcançável por Tab e por clique (**verificado**). | Fácil |
+| D-125 | Mantido o `eslint-disable` do `ListToolbar` (achado da revisão **rejeitado** pelo autor). | Usuário | Ref para `aoBuscar`/`q`. | A regra fica calada nesse efeito. | Fácil |
+
 ---
 
 ## 4. Uso da IA: acertos, erros e lições
@@ -243,6 +274,10 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | O lint do React 19 (`react-hooks/refs`) rejeitou o `field` do `Controller` e o `ref` lido dentro do callback do `handleSubmit`. | Regra do projeto | Adaptado (`MaskedInput` recebe props soltas; guarda de envio no *handler* do evento). |
 | Dois servidores Vite (portas 5173 e 5174) e Chrome de execuções anteriores ficaram vivos; testes de timing falsos (React mantém a tela antiga durante o carregamento *lazy*). | Falha de ambiente/teste | Esperar a tela estabilizar antes de ler o texto; encerrar processos por PID/porta. |
 | `pkill -f` com o padrão presente na própria linha de comando derrubou o shell **de novo**. | Falha de ferramenta | Usar PID/porta (já anotado). |
+| Escrevi expectativas erradas nos testes (33 ativos, não 31; a URL codifica espaço como `+`; reutilizei o CPF já cadastrado pelo seed) e instâncias antigas do Chrome de teste ficaram vivas e foram reutilizadas pelo script seguinte. | Falha de teste/ambiente | O resultado "FAIL" foi investigado antes de mexer no código: eram erros do teste, não da aplicação. Chrome encerrado pelas portas de depuração. |
+| A **revisão por agente sem contexto** (skill `revisao-linha-a-linha`) achou 5 defeitos importantes que a verificação ponta a ponta não pegou (edição sobrescrevendo outra pessoa, `ClienteSelect` quebrando com ↓ + Enter, "Tentar novamente" inalcançável, contraste e alvos < 44 px) e 13 menores. | Acerto de processo | 17 corrigidos e verificados no navegador (32 checagens), 1 rejeitado (D-125). Lição: quem implementou testa o que planejou; um revisor sem o plano procura o que não foi planejado. |
+| No script de verificação, `Runtime.evaluate` com `returnByValue` de um **nó do DOM** lançava exceção, engolida como "falso": 4 FAIL falsos. | Falha de teste | Investigado antes de mexer no código (os cliques nos mesmos elementos passavam); o teste passou a converter para booleano. |
+| `<dl>` no cartão mobile com dois "—" empilhados (telefone e e-mail vazios) ficou ambíguo. | Usabilidade | Visto na captura; agora só mostra o que existe, com rótulo visível. |
 | Passei `'"default"'` ao `.collate()` do SQLAlchemy, que já cita o nome: o SQL ficou `COLLATE ""default""` e **toda busca por `q` deu 500**, enquanto o resto do roteiro passava. | Erro da IA | Visto no log do servidor; corrigido para `.collate("default")` e conferido o SQL compilado. Lição: **verificar cada caminho do contrato**, não só o caso feliz. |
 | Meu filtro que removia o `422` padrão do FastAPI do OpenAPI removia **também** o `422 COMPANY_NOT_ACTIVE` documentado nas rotas. | Erro da IA | Achado por uma verificação do OpenAPI; o filtro agora remove só o `422` de `HTTPValidationError`. |
 | A checagem de collation (pedida antes da implementação) **contrariou parte do ADR 0002** (ICU não faz `LIKE` no PG 16). | Acerto de processo | Evitou implementar a estratégia errada; virou o ADR 0006. Lição: validar a premissa de risco **antes** de codar. |
@@ -254,17 +289,22 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 ## 5. Pendências e pontos em aberto
 
 1. **Alinhar com o professor/turma** que o backend é Python/FastAPI + PostgreSQL (D-001, D-005).
-2. **Validar a busca sem acento no PostgreSQL** (collation ICU não determinística + `unaccent`) no RF-BE-003 (ADR 0002).
-3. **RS256/JWKS** antes de qualquer segundo serviço validar tokens (D-030, RNF-094).
-4. **Rodar axe/Lighthouse** e registrar o resultado no PR do RF-FE-001 (não foi verificado).
-5. **Validar o deploy** no Render/Netlify (Dockerfile e rewrite de `/api` não testados em produção).
-6. **Decidir se os scripts de verificação** entram no repositório antes da fase de testes (D-058).
-7. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
-8. **Rever D-063/D-030**: reler o perfil no banco ou aceitar a janela de 15 min.
-9. **Ordem de merge atual:** PR do adendo `feat/rf-be-002-empresas-inativas` primeiro; depois o PR `feat/rf-fe-002-empresa` (empilhado).
-10. **Contrato do CNPJ:** decidir se empresa e cliente aceitam máscara (D-069) e se `versao` deve começar sempre em 0 (D-068).
-14. **Confirmar no Render** `CREATE EXTENSION unaccent` e *collation* ICU antes do primeiro deploy (ADR 0006, D-101).
-15. **Escolher um padrão** para documentos com/sem máscara entre empresa e cliente (D-102).
-12. **Rodar axe/Lighthouse** na barra, no formulário e nas páginas de acesso negado/aguardando (RF-FE-002; não medido).
-13. **Sincronizar** as duas implementações de CNPJ (Python e JavaScript) se uma mudar (D-092).
-11. **Validar com o autor** os códigos novos (`COMPANY_NOT_FOUND`) antes de o RF-FE-002 depender deles (D-061).
+2. **RS256/JWKS** antes de qualquer segundo serviço validar tokens (D-030, RNF-094).
+3. **Rever D-063/D-030**: reler o perfil no banco ou aceitar a janela de 15 min.
+4. **Validar com o autor** os códigos novos (`COMPANY_NOT_FOUND`) antes de o RF-FE-002 depender deles (D-061).
+5. **Contrato do CNPJ:** decidir se empresa e cliente aceitam máscara (D-069) e se `versao` deve começar sempre em 0 (D-068).
+6. **Escolher um padrão** para documentos com/sem máscara entre empresa e cliente (D-102).
+7. **Sincronizar** as duas implementações de CNPJ (Python e JavaScript) se uma mudar (D-092).
+8. **Validar o deploy** no Render/Netlify (Dockerfile e rewrite de `/api` não testados em produção).
+9. **Confirmar no Render** `CREATE EXTENSION unaccent` e *collation* ICU antes do primeiro deploy (ADR 0006, D-101).
+10. **Rodar axe/Lighthouse** e registrar o resultado no PR do RF-FE-001 (não foi verificado).
+11. **Rodar axe/Lighthouse** na barra, no formulário e nas páginas de acesso negado/aguardando (RF-FE-002; não medido).
+12. **Rodar axe/Lighthouse** na lista, no formulário e no `ClienteSelect` (RF-FE-003; não medido).
+13. **Exercitar `CUSTOMER_HAS_HISTORY` de verdade** quando existir o primeiro módulo com vínculos (vendas): hoje só por resposta simulada (D-115).
+14. **Decidir se os scripts de verificação** entram no repositório antes da fase de testes (D-058).
+15. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
+
+### 5.1 Resolvidas
+
+- **Validar a busca sem acento no PostgreSQL** (collation ICU não determinística + `unaccent`, ADR 0002): feito antes do RF-BE-003; a estratégia foi ajustada no [ADR 0006](./adr/0006-busca-sem-acento-e-caixa.md) (D-100). O que falta confirmar no Render está no item 9.
+- **Ordem de merge** do adendo `feat/rf-be-002-empresas-inativas` e do `feat/rf-fe-002-empresa`: mergeados nessa ordem (PR #5 e PR #6).

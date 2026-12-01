@@ -22,6 +22,8 @@ $table-border-color: $cinza;
 // Texto escuro sobre o laranja (Preto 4,8:1; Branco só 3,7:1). Com $min-contrast-ratio = 4,5
 // (padrão), o Bootstrap escolhe o Preto no `.btn-primary` automaticamente (seção 2.2).
 $color-contrast-dark: $preto;
+// Item ativo (lista de sugestões, página atual da paginação, dropdown): Preto sobre o Laranja.
+$component-active-color: $preto;
 
 // --- Feedback e foco (2.2): contraste AA contra o Creme -------------------------------------
 $danger: #b02a37;
@@ -48,8 +50,11 @@ $headings-font-weight: 600;
 $font-weight-base: 400;
 $font-size-base: 1rem;
 
-// Alvos interativos com pelo menos 44 px de altura (RNF-FE-23)
+// Alvos interativos com pelo menos 44 px de altura (RNF-FE-23), inclusive botões `sm`
+// (14 px x 1,5 + 2 x 11 px + bordas = 45 px) e links da paginação (24 + 2 x 10 + bordas = 46 px).
 $input-btn-padding-y: 0.625rem;
+$input-btn-padding-y-sm: 0.6875rem;
+$pagination-padding-y: 0.625rem;
 $nav-link-padding-y: 0.75rem;
 
 // --- Barra de navegação laranja: texto, links e ícone em Preto (RNF-FE 2.2; nunca navbar-dark) ---
@@ -93,6 +98,12 @@ $theme-colors: map-merge(
 // Links da barra: o hover não muda a cor (tudo é Preto), então ganha sublinhado.
 .navbar .nav-link:hover {
   text-decoration: underline;
+}
+
+// Paginação: largura mínima de 44 px também nos links de um só dígito (RNF-FE-23).
+.page-link {
+  min-width: 2.75rem;
+  text-align: center;
 }
 
 .navbar-empresa {
