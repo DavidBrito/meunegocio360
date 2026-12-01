@@ -1,16 +1,16 @@
 import Container from 'react-bootstrap/Container'
 import { Link } from 'react-router'
+import PageShell from '../../shared/ui/PageShell.jsx'
 
 export default function NotFoundPage() {
   return (
-    <Container
-      as="main"
-      className="min-vh-100 d-flex flex-column align-items-center justify-content-center text-center"
-    >
+    <PageShell className="justify-content-center">
       <title>Página não encontrada — MeuNegócio360</title>
-      <h1>Página não encontrada</h1>
-      <p>O endereço acessado não existe.</p>
-      <Link to="/">Ir para a página inicial</Link>
-    </Container>
+      <Container className="text-center py-4">
+        <h1>Página não encontrada</h1>
+        <p>O endereço acessado não existe.</p>
+        <Link to="/">Ir para a página inicial</Link>
+      </Container>
+    </PageShell>
   )
 }

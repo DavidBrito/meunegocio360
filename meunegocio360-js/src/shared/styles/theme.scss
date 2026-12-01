@@ -100,6 +100,25 @@ $theme-colors: map-merge(
   text-decoration: underline;
 }
 
+// Item ativo: negrito (classe `fw-bold`) + barra inferior de 3 px em Preto; não depende só de cor
+// (RF-FE-006, RNF-060).
+.navbar .nav-link.active {
+  box-shadow: inset 0 -3px 0 $preto;
+}
+
+// Menu da conta (desktop): largura confortável para nome, perfil e empresa.
+.menu-conta {
+  min-width: 16rem;
+  max-width: min(22rem, calc(100vw - 2rem));
+}
+
+// Animação do painel recolhido respeita a preferência do usuário (RNF-FE-26).
+@media (prefers-reduced-motion: reduce) {
+  .navbar .collapsing {
+    transition: none;
+  }
+}
+
 // Paginação: largura mínima de 44 px também nos links de um só dígito (RNF-FE-23).
 .page-link {
   min-width: 2.75rem;

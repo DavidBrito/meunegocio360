@@ -3,7 +3,8 @@
 > **Branch:** `feat/rf-fe-002-empresa`  
 > **Funcionalidade:** F02 — Cadastro de Empresa e Parâmetros Básicos  
 > **Dependências:** [RF-FE-001](./RF-FE-001.md) (sessão) e [RF-BE-002](../backend/RF-BE-002.md) (contrato de `/api/v1/empresa`). O frontend é desenvolvido contra o backend em execução local.  
-> **Consumido por:** [RF-FE-003](./RF-FE-003.md), [RF-FE-004](./RF-FE-004.md) e [RF-FE-005](./RF-FE-005.md), que reutilizam o layout, as guardas e os componentes introduzidos aqui.
+> **Consumido por:** [RF-FE-003](./RF-FE-003.md), [RF-FE-004](./RF-FE-004.md) e [RF-FE-005](./RF-FE-005.md), que reutilizam o layout, as guardas e os componentes introduzidos aqui.  
+> **Refinado por:** [RF-FE-006](./RF-FE-006.md), que detalha o menu de navegação e o rodapé e prevalece sobre este documento nesses pontos.
 
 ## História de usuário
 
@@ -89,8 +90,8 @@ O nome fantasia (ou a razão social, se não houver) aparece na barra de navega�
 
 > **Decisões do autor deste fork (não constam no requisito original).** Registradas em [`historico-de-desenvolvimento.md`](../../historico-de-desenvolvimento.md) (D-080 a D-095).
 
-- **Barra de navegação (`AppLayout`):** fundo Laranja com texto, links e ícones em **Preto** (RNF-FE, seção 2.2). Telas grandes (≥ `lg`): `[logo] [Início] [Empresa] … [empresa] [usuário / perfil] [Sair]`, com a logo (`assets/logo_meunegocio360_v1_branca.png`) **à esquerda dos itens**. Mobile (< `lg`): `[☰] [logo centralizado] [🔍]`, com o menu abrindo abaixo (empilhado, fecha ao navegar). Os dois botões de ícone têm o mesmo tamanho (≥ 44×44 px) para a logo ficar centrada.
-- **Ícone de pesquisar:** *placeholder* **desabilitado** (`aria-label` "Pesquisar (em breve)"), apenas no mobile; não existe busca global em nenhum RF.
+- **Barra de navegação (`AppLayout`):** o layout, o menu por perfil, o comportamento responsivo, o menu da conta e o rodapé passam a ser definidos pelo [RF-FE-006](./RF-FE-006.md), que **prevalece** sobre este adendo (decisões D-146 a D-150). Permanece deste fork: fundo Laranja com texto, links e ícones em **Preto** (RNF-FE, seção 2.2) e a logo branca (`assets/logo_meunegocio360_v1_branca.png`) sobre fundo Preto. Telas grandes (≥ `lg`): marca, itens, e à direita empresa e menu da conta (nome, perfil e **Sair**). Mobile (< `lg`): `[☰] [marca centralizada] [🔍]`, com o painel de navegação abrindo abaixo.
+- **Ícone de pesquisar:** apenas **visual** (`aria-hidden`, fora da ordem de foco, sem aparência de botão), só no mobile, conforme o RF-FE-006. Substitui o *placeholder* desabilitado com `aria-label` "Pesquisar (em breve)" (D-080); não existe busca global em nenhum RF.
 - **Reativação:** como `GET /empresa` só devolve a empresa **ativa**, o `ADMIN` reativa pela lista **"Empresas inativas"** da tela `/empresa/cadastro`, alimentada pelo endpoint do adendo ao [RF-BE-002](../backend/RF-BE-002.md) (`GET /empresa/inativas`). Isso funciona também depois de recarregar a página.
 - **Provider:** `EmpresaProvider` não renderiza nenhuma tela protegida enquanto a empresa carrega e, em falha de rede, mostra a tela de erro com **Tentar novamente** e **Sair** para todas as rotas (inclusive `/empresa`).
 - **Saída voluntária:** ao clicar em **Sair**, a rota de origem **não** é preservada (o próximo usuário não herda a página do anterior); visitante sem sessão e sessão expirada continuam preservando.
