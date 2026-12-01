@@ -282,19 +282,22 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 ## 5. Pendências e pontos em aberto
 
 1. **Alinhar com o professor/turma** que o backend é Python/FastAPI + PostgreSQL (D-001, D-005).
-2. **Validar a busca sem acento no PostgreSQL** (collation ICU não determinística + `unaccent`) no RF-BE-003 (ADR 0002).
-3. **RS256/JWKS** antes de qualquer segundo serviço validar tokens (D-030, RNF-094).
-4. **Rodar axe/Lighthouse** e registrar o resultado no PR do RF-FE-001 (não foi verificado).
-5. **Validar o deploy** no Render/Netlify (Dockerfile e rewrite de `/api` não testados em produção).
-6. **Decidir se os scripts de verificação** entram no repositório antes da fase de testes (D-058).
-7. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
-8. **Rever D-063/D-030**: reler o perfil no banco ou aceitar a janela de 15 min.
-9. **Ordem de merge atual:** PR do adendo `feat/rf-be-002-empresas-inativas` primeiro; depois o PR `feat/rf-fe-002-empresa` (empilhado).
-10. **Contrato do CNPJ:** decidir se empresa e cliente aceitam máscara (D-069) e se `versao` deve começar sempre em 0 (D-068).
-14. **Confirmar no Render** `CREATE EXTENSION unaccent` e *collation* ICU antes do primeiro deploy (ADR 0006, D-101).
-16. **Exercitar `CUSTOMER_HAS_HISTORY` de verdade** quando existir o primeiro módulo com vínculos (vendas): hoje só por resposta simulada (D-115).
-17. **Rodar axe/Lighthouse** na lista, no formulário e no `ClienteSelect` (RF-FE-003; não medido).
-15. **Escolher um padrão** para documentos com/sem máscara entre empresa e cliente (D-102).
-12. **Rodar axe/Lighthouse** na barra, no formulário e nas páginas de acesso negado/aguardando (RF-FE-002; não medido).
-13. **Sincronizar** as duas implementações de CNPJ (Python e JavaScript) se uma mudar (D-092).
-11. **Validar com o autor** os códigos novos (`COMPANY_NOT_FOUND`) antes de o RF-FE-002 depender deles (D-061).
+2. **RS256/JWKS** antes de qualquer segundo serviço validar tokens (D-030, RNF-094).
+3. **Rever D-063/D-030**: reler o perfil no banco ou aceitar a janela de 15 min.
+4. **Validar com o autor** os códigos novos (`COMPANY_NOT_FOUND`) antes de o RF-FE-002 depender deles (D-061).
+5. **Contrato do CNPJ:** decidir se empresa e cliente aceitam máscara (D-069) e se `versao` deve começar sempre em 0 (D-068).
+6. **Escolher um padrão** para documentos com/sem máscara entre empresa e cliente (D-102).
+7. **Sincronizar** as duas implementações de CNPJ (Python e JavaScript) se uma mudar (D-092).
+8. **Validar o deploy** no Render/Netlify (Dockerfile e rewrite de `/api` não testados em produção).
+9. **Confirmar no Render** `CREATE EXTENSION unaccent` e *collation* ICU antes do primeiro deploy (ADR 0006, D-101).
+10. **Rodar axe/Lighthouse** e registrar o resultado no PR do RF-FE-001 (não foi verificado).
+11. **Rodar axe/Lighthouse** na barra, no formulário e nas páginas de acesso negado/aguardando (RF-FE-002; não medido).
+12. **Rodar axe/Lighthouse** na lista, no formulário e no `ClienteSelect` (RF-FE-003; não medido).
+13. **Exercitar `CUSTOMER_HAS_HISTORY` de verdade** quando existir o primeiro módulo com vínculos (vendas): hoje só por resposta simulada (D-115).
+14. **Decidir se os scripts de verificação** entram no repositório antes da fase de testes (D-058).
+15. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
+
+### 5.1 Resolvidas
+
+- **Validar a busca sem acento no PostgreSQL** (collation ICU não determinística + `unaccent`, ADR 0002): feito antes do RF-BE-003; a estratégia foi ajustada no [ADR 0006](./adr/0006-busca-sem-acento-e-caixa.md) (D-100). O que falta confirmar no Render está no item 9.
+- **Ordem de merge** do adendo `feat/rf-be-002-empresas-inativas` e do `feat/rf-fe-002-empresa`: mergeados nessa ordem (PR #5 e PR #6).
