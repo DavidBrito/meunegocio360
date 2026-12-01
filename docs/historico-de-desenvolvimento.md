@@ -24,6 +24,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 24/11/2026 | 6. RF-FE-002 — empresa, layout e guardas (frontend) | Implementado, verificado e mergeado | PR #5 (adendo backend) e PR #6 (frontend) |
 | 24/11/2026 | 7. RF-BE-003 — clientes (backend) + checagem de collation/unaccent (ADR 0006) | Implementado, verificado e mergeado | PR #7 |
 | 24/11/2026 | 8. RF-FE-003 — clientes (frontend) + testes de visibilidade, busca e validações | Implementado e verificado em Chrome headless (seção 3.9) | PR #8 |
+| 01/12/2026 | 9. RF-BE-004 — fornecedores (backend) + extração do comum de clientes para `shared` | Implementado e verificado por script HTTP (seção 3.10); PR ainda não aberto | branch `feat/rf-be-004-fornecedores` |
 
 ---
 
@@ -102,6 +103,13 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > Implemente o requisito RF-FE-003. Considerando as especificações gerais do projeto e específicas dessa funcionalidade. . Faça testes de visibilidade de usuários diferentes, busca, validações em campos de cadastro.
 
 *(Resposta do autor à pergunta do plano: os testes são executados por mim com scripts descartáveis fora do repositório e relatados; sem Playwright/Vitest no repositório antes da fase de testes.)*
+
+### P13 — Implementar o RF-BE-004 (modo `/plan`)
+> @docs/requisitos/GERAIS.md @docs/requisitos/backend/RNF-BE.md. Atue como desenvolvedor de software sênior.
+>
+> Implemente o requisito RF-BE-004, considerando as especificações gerais do projeto e específicas dessa funcionalidade. Liste 3 testes manuais a serem realizados no navegador com swagger que atendam os critérios de aceitação especificados.
+
+*(Resposta do autor à pergunta do plano: extrair para `shared` o que clientes e fornecedores usam igual; `cliente` passa a importar de lá sem mudar comportamento.)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -258,6 +266,19 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 
 ---
 
+### 3.10 RF-BE-004 — Fornecedores (backend)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-126 | O que clientes e fornecedores fazem **igual** foi extraído de `cliente` para `shared`: `TipoPessoa`/`SituacaoFiltro` (`shared/pessoa.py`, sem framework), `PessoaPayload` e `SituacaoPayload` (`shared/schemas.py`), `filtro_nome_ou_documento`/`filtro_situacao` (`shared/busca.py`) e `traduzir_erros` (`shared/errors.py`). `cliente` importa de lá. | Usuário (IA recomendou) | Copiar a lógica em `fornecedor`; base genérica de "pessoa" (repositório e casos de uso parametrizados). | Mexe em código já mergeado do RF-BE-003: regressão verificada (roteiro do RF-BE-003 por script, 20 checagens) e contrato de `/clientes` comparado com a `main` (idêntico, salvo o nome qualificado do componente `SituacaoPayload` no OpenAPI). | Médio |
+| D-127 | Modelo, repositório, UoW, casos de uso, erros e rotas **continuam por entidade** (`fornecedor/` espelha `cliente/`); nenhuma tabela "parceiro", nenhuma FK nem unicidade cruzada entre `cliente` e `fornecedor`. | IA (ponto de atenção do RF) | Tabela única com tipo. | Estrutura paralela: mudança em uma entidade não chega sozinha à outra. | Médio |
+| D-128 | Matriz **invertida**: `ADMIN` e `OPERADOR_FINANCEIRO`; o comercial recebe `403` em todas as rotas, conferido **antes** da empresa ativa (como clientes). | RF-BE-004 (RN-05) | — | — | Fácil |
+| D-129 | Códigos próprios `SUPPLIER_NOT_FOUND`, `SUPPLIER_DOCUMENT_DUPLICATE` e `SUPPLIER_HAS_HISTORY`; `VERSION_CONFLICT` igual ao de clientes. | RF-BE-004 | — | — | Fácil |
+| D-130 | `SUPPLIER_HAS_HISTORY` verificado com um `VerificadorVinculoFornecedor` **simulado** num segundo servidor de teste fora do repositório (como D-108/RF-BE-003). | IA (o RF prevê) | — | Só é real quando existir compras (Suprimentos, por API) ou contas a pagar. | Fácil |
+| D-131 | `empresa` mantém o seu `_erros_de_negocio` local (não migrado para `traduzir_erros`). | IA (regra 4: fora do escopo) | Migrar junto. | Duas formas do mesmo padrão até alguém unificar. | Fácil |
+
+---
+
 ## 4. Uso da IA: acertos, erros e lições
 
 | Observação | Tipo | Registro |
@@ -302,7 +323,8 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 12. **Rodar axe/Lighthouse** na lista, no formulário e no `ClienteSelect` (RF-FE-003; não medido).
 13. **Exercitar `CUSTOMER_HAS_HISTORY` de verdade** quando existir o primeiro módulo com vínculos (vendas): hoje só por resposta simulada (D-115).
 14. **Decidir se os scripts de verificação** entram no repositório antes da fase de testes (D-058).
-15. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
+15. **Exercitar `SUPPLIER_HAS_HISTORY` de verdade** quando existir compras ou contas a pagar (D-130).
+16. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
 
 ### 5.1 Resolvidas
 
