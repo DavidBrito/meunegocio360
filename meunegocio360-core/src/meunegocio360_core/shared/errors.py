@@ -52,12 +52,14 @@ def traduzir_erros(mapa: MapaDeErros) -> Iterator[None]:
     """Traduz erros de dominio para `AppError` com `code` estavel (RNF-BE-15).
 
     Cada feature declara o proprio mapa (ex.: `CUSTOMER_*`, `SUPPLIER_*`); erros fora dele
-    seguem adiante sem traducao.
+    seguem adiante sem traducao. Uma subclasse de um erro mapeado usa a entrada do ancestral
+    mais proximo (busca pela MRO), em vez de cair num `KeyError`.
     """
     try:
         yield
     except tuple(mapa) as exc:
-        status, code, title, detail = mapa[type(exc)]
+        tipo = next(t for t in type(exc).__mro__ if t in mapa)
+        status, code, title, detail = mapa[tipo]
         raise AppError(status, code, title, detail) from None
 
 

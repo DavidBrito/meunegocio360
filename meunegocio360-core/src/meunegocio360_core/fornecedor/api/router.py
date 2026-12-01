@@ -33,7 +33,11 @@ from meunegocio360_core.fornecedor.domain.errors import (
     VersionConflictError,
 )
 from meunegocio360_core.shared.errors import traduzir_erros
-from meunegocio360_core.shared.openapi import bearer_scheme, problem_responses
+from meunegocio360_core.shared.openapi import (
+    bearer_scheme,
+    mesclar_respostas,
+    problem_responses,
+)
 from meunegocio360_core.shared.pagination import Page, PageParams, page_params
 from meunegocio360_core.shared.perfil import Perfil
 from meunegocio360_core.shared.pessoa import SituacaoFiltro
@@ -179,6 +183,7 @@ def consultar(
             _PERMISSAO,
             _NAO_ENCONTRADO,
             (409, "VERSION_CONFLICT", "O registro foi alterado por outra pessoa."),
+            (409, "SUPPLIER_DOCUMENT_DUPLICATE", "Já existe um fornecedor com este documento."),
         ),
         **EMPRESA_ATIVA_RESPONSES,
     },
@@ -205,6 +210,7 @@ def atualizar(
     dependencies=acesso,
     responses={
         **problem_responses(
+            (400, "VALIDATION_ERROR", "Um ou mais campos são inválidos."),
             _PERMISSAO,
             _NAO_ENCONTRADO,
             (409, "VERSION_CONFLICT", "O registro foi alterado por outra pessoa."),
@@ -235,8 +241,8 @@ def alterar_situacao(
         "RN-04). Sem empresa ativa, também responde `422 COMPANY_NOT_ACTIVE`."
     ),
     dependencies=acesso,
-    responses={
-        **problem_responses(
+    responses=mesclar_respostas(
+        problem_responses(
             _PERMISSAO,
             _NAO_ENCONTRADO,
             (
@@ -246,7 +252,8 @@ def alterar_situacao(
                 "ser excluído. Inative o fornecedor.",
             ),
         ),
-    },
+        EMPRESA_ATIVA_RESPONSES,
+    ),
 )
 def excluir(
     fornecedor_id: UUID,

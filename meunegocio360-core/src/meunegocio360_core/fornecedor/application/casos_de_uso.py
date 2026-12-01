@@ -129,11 +129,13 @@ class AlterarSituacaoFornecedor:
             fornecedor = uow.fornecedores.get(empresa_id, fornecedor_id, for_update=True)
             if fornecedor is None:
                 raise SupplierNotFoundError
+            # Idempotente (RF-BE-003 RN-07, via RN-01): repetir o pedido (mesmo com a versao ja
+            # superada) nao muda nada nem incrementa a versao. A versao so e exigida quando ha
+            # mudanca.
+            if fornecedor.ativo == ativo:
+                return fornecedor
             if fornecedor.versao != versao:
                 raise VersionConflictError
-            if fornecedor.ativo == ativo:
-                # idempotente (RF-BE-003 RN-07): nada muda e a versao nao e incrementada
-                return fornecedor
             fornecedor.definir_situacao(ativo, agora)
             uow.fornecedores.save(fornecedor)
             uow.commit()
