@@ -17,22 +17,29 @@ def escape_like(texto: str) -> str:
     return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def contem_sem_acento(coluna: ColumnElement[str], texto: str) -> ColumnElement[bool]:
+    """`coluna` contem `texto`, sem distinguir acentos e maiusculas (ADR 0006).
+
+    O "contem" NAO pode usar a collation nao deterministica da coluna (o PostgreSQL nao
+    suporta LIKE com ela): normaliza-se com `lower(f_unaccent(...))` e compara-se com
+    `COLLATE "default"`. O texto vai como parametro vinculado, com curingas escapados.
+    """
+    termo = func.lower(func.f_unaccent(literal(escape_like(texto), String), type_=String))
+    normalizada = func.lower(func.f_unaccent(coluna, type_=String)).collate("default")
+    return normalizada.like(func.concat("%", termo, "%"), escape="\\")
+
+
 def filtro_nome_ou_documento(
     coluna_nome: ColumnElement[str], coluna_documento: ColumnElement[str], q: str | None
 ) -> ColumnElement[bool] | None:
     """Nome: "contem", sem acento e sem caixa. Documento: prefixo dos digitos.
 
-    O "contem" NAO pode usar a collation nao deterministica da coluna (o PostgreSQL nao
-    suporta LIKE com ela, ADR 0006): normaliza-se com `lower(f_unaccent(...))` e compara-se
-    com `COLLATE "default"`. O `q` vai como parametro vinculado, com curingas escapados. A
-    busca por documento so entra quando o termo tem apenas digitos e mascara.
+    A busca por documento so entra quando o termo tem apenas digitos e mascara.
     """
     texto = (q or "").strip()
     if not texto:
         return None
-    termo = func.lower(func.f_unaccent(literal(escape_like(texto), String), type_=String))
-    nome_normalizado = func.lower(func.f_unaccent(coluna_nome, type_=String)).collate("default")
-    condicoes = [nome_normalizado.like(func.concat("%", termo, "%"), escape="\\")]
+    condicoes = [contem_sem_acento(coluna_nome, texto)]
     if _SO_DIGITOS_E_MASCARA.fullmatch(texto):
         digitos = re.sub(r"\D", "", texto)
         if digitos:

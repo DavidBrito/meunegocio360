@@ -1,7 +1,7 @@
 """Erros padronizados em ``application/problem+json`` (RFC 9457, RNF-BE-14/15, RNF-024)."""
 
 import logging
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any
 
@@ -43,8 +43,10 @@ class AppError(Exception):
         self.errors = errors
 
 
-# Erro de dominio -> (status, code, title, detail) do problem+json.
-MapaDeErros = Mapping[type[Exception], tuple[int, str, str, str]]
+# Erro de dominio -> (status, code, title, detail) do problem+json. O `detail` pode ser uma
+# funcao da excecao, quando depende dela (ex.: a quantidade de itens em CATEGORY_IN_USE).
+Detalhe = str | Callable[[Exception], str]
+MapaDeErros = Mapping[type[Exception], tuple[int, str, str, Detalhe]]
 
 
 @contextmanager
@@ -60,7 +62,8 @@ def traduzir_erros(mapa: MapaDeErros) -> Iterator[None]:
     except tuple(mapa) as exc:
         tipo = next(t for t in type(exc).__mro__ if t in mapa)
         status, code, title, detail = mapa[tipo]
-        raise AppError(status, code, title, detail) from None
+        texto = detail(exc) if callable(detail) else detail
+        raise AppError(status, code, title, texto) from None
 
 
 def problem_response(
