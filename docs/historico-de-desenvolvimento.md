@@ -25,6 +25,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 24/11/2026 | 7. RF-BE-003 — clientes (backend) + checagem de collation/unaccent (ADR 0006) | Implementado, verificado e mergeado | PR #7 |
 | 24/11/2026 | 8. RF-FE-003 — clientes (frontend) + testes de visibilidade, busca e validações | Implementado e verificado em Chrome headless (seção 3.9) | PR #8 |
 | 01/12/2026 | 9. RF-BE-004 — fornecedores (backend) + extração do comum de clientes para `shared` | Implementado, revisado e verificado por script HTTP (seção 3.10) | PR #10 |
+| 01/12/2026 | 10. RF-BE-005 — catálogo de produtos, serviços e categorias (backend) | Implementado e verificado por script HTTP (seção 3.11); PR ainda não aberto | branch `feat/rf-be-005-catalogo` |
 
 ---
 
@@ -110,6 +111,13 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > Implemente o requisito RF-BE-004, considerando as especificações gerais do projeto e específicas dessa funcionalidade. Liste 3 testes manuais a serem realizados no navegador com swagger que atendam os critérios de aceitação especificados.
 
 *(Resposta do autor à pergunta do plano: extrair para `shared` o que clientes e fornecedores usam igual; `cliente` passa a importar de lá sem mudar comportamento.)*
+
+### P14 — Implementar o RF-BE-005 (modo `/plan`)
+> @docs/requisitos/GERAIS.md @docs/requisitos/backend/RNF-BE.md. Atue como desenvolvedor de software sênior.
+>
+> Implemente o requisito RF-BE-005, considerando as especificações gerais do projeto e específicas dessa funcionalidade e que atendam os critérios de aceitação especificados.
+
+*(Respostas do autor às perguntas do plano: `preco` como número JSON é recusado, só texto; `unidade` em minúsculas é aceita e gravada em maiúsculas.)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -280,6 +288,20 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | D-133 | `problem_responses` aceita **vários exemplos no mesmo status** e `mesclar_respostas` junta grupos (ex.: `422` de histórico + `422 COMPANY_NOT_ACTIVE`) sem que um apague o outro. Aplicado a `DELETE` (422), `PUT` (409 de versão e de documento) e `PATCH` (400) de clientes e fornecedores. | Usuário (revisão) | Documentar só um código por status. | OpenAPI das demais rotas comparado com a `main`: idêntico. `empresa` continua com o padrão antigo. | Fácil |
 | D-134 | `traduzir_erros` procura o erro pela **hierarquia** (MRO): uma subclasse de um erro mapeado usa a entrada do ancestral, em vez de virar `500` por `KeyError`. | Usuário (revisão) | — | — | Fácil |
 
+### 3.11 RF-BE-005 — Catálogo de produtos, serviços e categorias (backend)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-135 | **Checagem antes de codar:** no PostgreSQL 16, `UNIQUE (empresa_id, nome)` com a *collation* `ci_ai` recusa "informatica" contra "Informática" e aceita o mesmo nome em outra empresa. A unicidade da categoria (RN-06) fica no banco, sem índice de expressão. | IA (premissa do ADR 0002 não validada pelo ADR 0006) | Índice único em `lower(f_unaccent(nome))`. | A *collation* não ignora espaços: "Informática " ≠ "Informática" (a API remove espaços das pontas). | Médio |
+| D-136 | `preco` **só como texto** decimal com ponto e até 2 casas; número JSON, vírgula, notação científica e mais de 2 casas dão `400` no campo `preco`. A resposta sempre traz 2 casas (`"5.5"` → `"5.50"`). | Usuário (IA recomendou) | Aceitar número JSON. | Clientes da API que enviam número precisam converter. | Fácil |
+| D-137 | `unidade` aceita minúsculas e é gravada em maiúsculas (`" kg "` → `"KG"`); só letras e dígitos, 1 a 6. Sem unidade, `UN` (produto) ou `H` (serviço), também no `PUT`. | Usuário (IA recomendou) | Rejeitar minúsculas. | "m²" e "K G" são recusados. | Fácil |
+| D-138 | **Categoria validada só quando muda** (RN-05, "no momento da associação"): um item cuja categoria foi inativada depois continua editável mantendo-a; trocar para uma categoria inativa dá `CATEGORY_INVALID`. | IA (interpretação de RN-05) | Validar em todo `PUT` (impediria editar o preço de itens de categorias inativadas). | — | Fácil |
+| D-139 | `CATEGORY_IN_USE` conta **todos** os itens da categoria (ativos e inativos), com singular/plural no `detail`. A FK é `RESTRICT`; a exclusão trava a categoria (`FOR UPDATE`) e o cadastro de item a trava em `FOR SHARE`, então a contagem enxerga um item criado em paralelo; se ainda assim a FK recusar, o `detail` sai sem número. | IA | Contar só ativos (a FK recusaria do mesmo jeito). | — | Fácil |
+| D-140 | `traduzir_erros` aceita `detail` calculado a partir da exceção (para a quantidade de itens do `CATEGORY_IN_USE`). | IA | Tratar o erro à parte no router. | — | Fácil |
+| D-141 | `shared/busca.py` ganhou `contem_sem_acento(coluna, texto)` (o "contém" do ADR 0006), usado pelo catálogo em nome **ou** código; `filtro_nome_ou_documento` passou a usá-lo (mesmo SQL, regressão de clientes e fornecedores verificada: 84 checagens). | IA | Copiar o SQL no catálogo. | — | Fácil |
+| D-142 | `estoque_minimo` mapeado **só no modelo ORM** (para o `alembic check`), fora do domínio e dos DTOs (RN-07); a docstring de `ItemResponse` virou comentário para o OpenAPI não citar o campo. | IA | Não mapear (o `alembic check` acusaria diferença). | Quem ler o modelo ORM pode querer expô-lo: o comentário diz por que não. | Fácil |
+| D-143 | Sem `GET /categorias/{id}` (não está no contrato); categoria e item ficam na mesma feature `catalogo`, com dois routers sob a tag "Catálogo". | IA (regra 4) | Criar a rota "por simetria". | O RF-FE-005 lista as categorias pela listagem. | Fácil |
+
 ---
 
 ## 4. Uso da IA: acertos, erros e lições
@@ -300,6 +322,7 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | `pkill -f` com o padrão presente na própria linha de comando derrubou o shell **de novo**. | Falha de ferramenta | Usar PID/porta (já anotado). |
 | Escrevi expectativas erradas nos testes (33 ativos, não 31; a URL codifica espaço como `+`; reutilizei o CPF já cadastrado pelo seed) e instâncias antigas do Chrome de teste ficaram vivas e foram reutilizadas pelo script seguinte. | Falha de teste/ambiente | O resultado "FAIL" foi investigado antes de mexer no código: eram erros do teste, não da aplicação. Chrome encerrado pelas portas de depuração. |
 | Na revisão por agente sem contexto do RF-BE-004 (~2 min), 7 achados menores, todos confirmados; 5 eram herdados de clientes (o mais relevante: a idempotência do `PATCH` de situação, que a minha verificação não pegou porque repeti o pedido com a versão já atualizada). | Acerto de processo | Corrigidos 4 (D-132 a D-134), 2 viraram pendência. Lição: ao testar idempotência, repetir **exatamente** o mesmo pedido. |
+| Achei dados pessoais no log de acesso (o `q` das buscas) durante a verificação, mas registrei só no corpo do PR #8 como "fora do escopo", sem levar para as pendências. | Omissão da IA | Virou a pendência 18, depois de um alerta. Lição: **todo problema achado fora do escopo vira pendência no histórico** (seção 5), além de ser citado no PR. |
 | A **revisão por agente sem contexto** (skill `revisao-linha-a-linha`) achou 5 defeitos importantes que a verificação ponta a ponta não pegou (edição sobrescrevendo outra pessoa, `ClienteSelect` quebrando com ↓ + Enter, "Tentar novamente" inalcançável, contraste e alvos < 44 px) e 13 menores. | Acerto de processo | 17 corrigidos e verificados no navegador (32 checagens), 1 rejeitado (D-125). Lição: quem implementou testa o que planejou; um revisor sem o plano procura o que não foi planejado. |
 | No script de verificação, `Runtime.evaluate` com `returnByValue` de um **nó do DOM** lançava exceção, engolida como "falso": 4 FAIL falsos. | Falha de teste | Investigado antes de mexer no código (os cliques nos mesmos elementos passavam); o teste passou a converter para booleano. |
 | `<dl>` no cartão mobile com dois "—" empilhados (telefone e e-mail vazios) ficou ambíguo. | Usabilidade | Visto na captura; agora só mostra o que existe, com rótulo visível. |
@@ -330,7 +353,9 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 15. **Exercitar `SUPPLIER_HAS_HISTORY` de verdade** quando existir compras ou contas a pagar (D-130).
 16. **Verificadores de vínculo remotos** (compras no Suprimentos, por API): hoje rodam com a linha travada e uma exceção vira `500` genérico; ao criar o primeiro, definir timeout, erro de negócio específico e, se possível, consulta fora do *lock* (revisão do RF-BE-004).
 17. **Descrição geral da API (`main.py`)** diz que a consulta continua permitida sem empresa ativa, mas as consultas respondem `422 COMPANY_NOT_ACTIVE` (D-104): alinhar texto ou comportamento.
-18. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
+18. **Dados pessoais no log de acesso (RNF-025, LGPD):** o uvicorn registra a URL completa de cada requisição, inclusive o `q` das buscas (`GET /api/v1/clientes?q=529.982...`), e assim nomes e CPFs/CNPJs vão para o log. Vale também em **produção**: o `CMD` do `meunegocio360-core/Dockerfile` sobe o uvicorn sem `--no-access-log` e o código não altera o `log_config`. Cada nova busca (fornecedores, catálogo) amplia o problema. Decidir antes do primeiro deploy: desligar o log de acesso ou filtrar/mascarar a *query string* (ex.: um filtro no logger `uvicorn.access` que remova `q`). Visto na verificação do RF-BE-003/RF-FE-003 e citado só no PR #8; registrado aqui depois de um alerta.
+19. **Exercitar `ITEM_HAS_HISTORY` de verdade** quando existir vendas ou compras (hoje só com verificador simulado, RF-BE-005).
+20. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
 
 ### 5.1 Resolvidas
 
