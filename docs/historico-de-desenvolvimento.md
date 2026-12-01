@@ -26,6 +26,8 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 24/11/2026 | 8. RF-FE-003 — clientes (frontend) + testes de visibilidade, busca e validações | Implementado e verificado em Chrome headless (seção 3.9) | PR #8 |
 | 01/12/2026 | 9. RF-BE-004 — fornecedores (backend) + extração do comum de clientes para `shared` | Implementado, revisado e verificado por script HTTP (seção 3.10) | PR #10 |
 | 01/12/2026 | 10. RF-BE-005 — catálogo de produtos, serviços e categorias (backend) | Implementado, revisado e verificado por script HTTP (seção 3.11) | PR #11 |
+| 01/12/2026 | 11. Requisitos do professor: RF-FE-006 (menu e rodapé) incorporado à documentação | `RF-FE-006.md` copiado, índices e adendo do RF-FE-002 atualizados (seção 3.12) | commit `7400389` do professor |
+| 01/12/2026 | 12. RF-FE-006 — menu de navegação e rodapé (frontend) | Implementado; lint, formatação e build passam; verificação manual no navegador pendente (seção 3.12) | branch `feat/rf-fe-006-navegacao-rodape` |
 
 ---
 
@@ -118,6 +120,15 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > Implemente o requisito RF-BE-005, considerando as especificações gerais do projeto e específicas dessa funcionalidade e que atendam os critérios de aceitação especificados.
 
 *(Respostas do autor às perguntas do plano: `preco` como número JSON é recusado, só texto; `unidade` em minúsculas é aceita e gravada em maiúsculas.)*
+
+### P15 — Incorporar o RF-FE-006 do professor
+> Eu coloquei uma pasta na raiz chamada meunegocio360prof, ele adicionou novos requisitos de frontend rf-006, compare a doc e adicione as novas, olhe o commit mais novo do professor
+
+> Sim, atualize o adendo e registre no histórico
+
+> sim, monte o plano do RF-FE-006 /plan @docs/requisitos/frontend/RF-FE-006.md. Como engenheiro de software sênior. Implemente as especificações gerais do projeto e específicas da funcionalidade e os requisitos não funcionais relacionados. Explique as modificações aplicadas com referência à documentação de requisito, liste 3 testes manuais a serem realizados no navegador que atendam os critérios de aceitação especificados.
+
+*(Resposta do autor à pergunta do plano: manter o padrão atual de `<title>`. A IA comparou o commit `7400389` com a documentação do fork, aplicou só o que mudou (os arquivos do fork têm adaptações) e apontou os conflitos com o adendo do RF-FE-002 antes de alterá-lo.)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -304,6 +315,24 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | D-144 | `codigo` do item com a *collation* `ci_ai`: "MSE-01" e "mse-01" são o **mesmo** código (unicidade e busca), como no MySQL do RF original. | Usuário, a partir da revisão por agente sem contexto | Unicidade que diferencia caixa (padrão do PostgreSQL). | Também ignora acentos ("AÇO-1" = "ACO-1"). | Médio |
 | D-145 | FK **composta** `(categoria_id, empresa_id)` → `categoria (id, empresa_id)` (com `UNIQUE (id, empresa_id)` em `categoria`): o banco impede um item de apontar para categoria de outra empresa (RNF-096, RNF-BE-23), além da checagem da aplicação. Verificado com um `INSERT` direto, recusado. | Usuário (revisão) | Só a checagem da aplicação. | `MATCH SIMPLE`: item sem categoria não é checado (correto). | Médio |
 
+
+### 3.12 RF-FE-006 — Menu de navegação e rodapé (requisito do professor; só documentação)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-146 | O `RF-FE-006.md` foi copiado **sem alterações** do commit `7400389` do professor; nos demais arquivos aplicou-se só o delta (linha F06 no `GERAIS.md`, "Refinado por" no RF-FE-002, faixas RF-FE-001 a 006 no `RNF-FE.md` e no README). | Usuário pediu; IA aplicou | Copiar os arquivos inteiros do professor (perderia as adaptações Python/PostgreSQL e o adendo do fork). | Em próximas atualizações do professor, repetir o diff por commit. | Fácil |
+| D-147 | **O RF-FE-006 prevalece** sobre o adendo do RF-FE-002 em menu, barra e rodapé (precedência escrita nos dois documentos); o adendo foi reescrito para apontar para ele. | Usuário (aprovou a atualização do adendo) | Manter o adendo e o RF em divergência. | Deixa de valer se o professor mudar a precedência. | Fácil |
+| D-148 | **Ícone de pesquisar: de placeholder desabilitado com `aria-label` (D-080) para ícone só visual** (`aria-hidden`, fora do foco, sem cara de botão). D-080 fica **substituída**. | RF-FE-006 | Manter o desabilitado "(em breve)". | Quando existir busca global (extensão opcional 1 do RF-FE-006). | Fácil |
+| D-149 | **Usuário, perfil e Sair passam ao menu da conta** (Dropdown no desktop; bloco no painel no mobile), no lugar dos itens soltos na barra (D-085/D-086 no que divergir). | RF-FE-006 | Manter a barra do RF-FE-002. | — | Fácil |
+| D-150 | **`app/menu.js` (D-093) substituído por `app/navigation.js`** (`navigationItems`, `itensDeNavegacao`), e o `AppLayout` ganhou `main` único, skip link e `AppFooter`. | RF-FE-006 | — | O RF-FE-006 exige que as páginas deixem de renderizar o próprio `<main>` e que login e telas de estado deixem o `min-height: 100svh`. | Fácil |
+| D-151 | **`<title>` mantido** no padrão atual "X — MeuNegócio360"; o exemplo "Clientes \| MeuNegocio360" do critério "Foco na troca de rota" é tratado como ilustrativo. | Usuário (entre mantê-lo ou trocar em todas as páginas) | Padronizar para o formato do RF (alteraria 10+ páginas e tiraria o acento da marca). | Se o professor exigir o formato do exemplo. | Fácil |
+| D-152 | **`PERFIS`/`ROTULOS_PERFIL` de `shared/lib/perfis.js` reutilizados**; o RF cita `ACCESS_PROFILES` em `accessProfiles.js`, mas renomear seria refatoração fora do escopo (regra 4). | IA | Criar `accessProfiles.js` e migrar os imports. | Alinhar o nome se o RF-FE-004/005 exigirem. | Fácil |
+| D-153 | **`PageShell` (`shared/ui`)** dá o *sticky footer* ao login e ao 404 (que ficam fora do `AppLayout`); o 404 recebe o rodapé mas **não** a barra (as rotas não mudam, o RF as declara fora do escopo). | IA | Mover o 404 para dentro do `AppLayout`. | Usuário autenticado no 404 continua sem menu. | Fácil |
+| D-154 | Sem empresa ativa: ADMIN vê só **"Cadastrar empresa"** (`/empresa/cadastro`); os demais perfis, nenhum item. O item "Empresa" some nesse estado (antes aparecia para todos). | RF-FE-006 | — | O perfil sem itens só tem o menu da conta. | Fácil |
+| D-155 | Fechamento do painel na troca de rota por **ajuste de estado durante a renderização** (não por efeito), e foco/rolagem por efeito só quando o `pathname` muda. | IA (regra `set-state-in-effect` do ESLint) | `setState` dentro de `useEffect`. | — | Fácil |
+
+---
+
 ---
 
 ## 4. Uso da IA: acertos, erros e lições
@@ -359,6 +388,9 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 18. **Dados pessoais no log de acesso (RNF-025, LGPD):** o uvicorn registra a URL completa de cada requisição, inclusive o `q` das buscas (`GET /api/v1/clientes?q=529.982...`), e assim nomes e CPFs/CNPJs vão para o log. Vale também em **produção**: o `CMD` do `meunegocio360-core/Dockerfile` sobe o uvicorn sem `--no-access-log` e o código não altera o `log_config`. Cada nova busca (fornecedores, catálogo) amplia o problema. Decidir antes do primeiro deploy: desligar o log de acesso ou filtrar/mascarar a *query string* (ex.: um filtro no logger `uvicorn.access` que remova `q`). Visto na verificação do RF-BE-003/RF-FE-003 e citado só no PR #8; registrado aqui depois de um alerta.
 19. **Exercitar `ITEM_HAS_HISTORY` de verdade** quando existir vendas ou compras (hoje só com verificador simulado, RF-BE-005).
 20. **Revisar linha a linha** o código gerado (RNF-013): `refresh.py`, `login.py`, `shared/security.py`, `shared/errors.py`, `sessionManager.js`, `client.js`.
+21. **Verificar no navegador o RF-FE-006** (3 roteiros do plano: menu por perfil e conta, menu recolhido/skip link/Sair, rodapé): lint, formatação e build passaram, mas o comportamento ainda não foi exercitado.
+22. **Rodar axe/Lighthouse** e testar com leitor de tela a barra e o rodapé novos (RF-FE-006; não medido).
+
 
 ### 5.1 Resolvidas
 
