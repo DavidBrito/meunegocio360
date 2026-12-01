@@ -2,8 +2,9 @@ import Button from 'react-bootstrap/Button'
 import { Link } from 'react-router'
 
 /** Ações de uma linha/cartão: Editar, Inativar (ou Reativar) e Excluir. */
-export default function ClienteAcoes({
-  cliente,
+export default function PessoaAcoes({
+  config,
+  registro,
   aoInativar,
   aoReativar,
   aoExcluir,
@@ -13,20 +14,20 @@ export default function ClienteAcoes({
     <div className="d-flex flex-wrap gap-2">
       <Button
         as={Link}
-        to={`/clientes/${cliente.id}`}
+        to={`${config.rota}/${registro.id}`}
         size="sm"
         variant="outline-dark"
-        aria-label={`Editar ${cliente.nome}`}
+        aria-label={`Editar ${registro.nome}`}
       >
         Editar
       </Button>
-      {cliente.ativo ? (
+      {registro.ativo ? (
         <Button
           size="sm"
           variant="outline-dark"
-          onClick={() => aoInativar(cliente)}
+          onClick={() => aoInativar(registro)}
           disabled={desabilitado}
-          aria-label={`Inativar ${cliente.nome}`}
+          aria-label={`Inativar ${registro.nome}`}
         >
           Inativar
         </Button>
@@ -34,9 +35,9 @@ export default function ClienteAcoes({
         <Button
           size="sm"
           variant="outline-dark"
-          onClick={() => aoReativar(cliente)}
+          onClick={() => aoReativar(registro)}
           disabled={desabilitado}
-          aria-label={`Reativar ${cliente.nome}`}
+          aria-label={`Reativar ${registro.nome}`}
         >
           Reativar
         </Button>
@@ -44,9 +45,9 @@ export default function ClienteAcoes({
       <Button
         size="sm"
         variant="outline-danger"
-        onClick={() => aoExcluir(cliente)}
+        onClick={() => aoExcluir(registro)}
         disabled={desabilitado}
-        aria-label={`Excluir ${cliente.nome}`}
+        aria-label={`Excluir ${registro.nome}`}
       >
         Excluir
       </Button>

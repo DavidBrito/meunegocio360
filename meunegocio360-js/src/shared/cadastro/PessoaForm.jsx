@@ -11,43 +11,44 @@ import {
   mascaraTelefone,
   somenteDigitos,
   TIPOS_PESSOA,
-} from '../../../shared/lib/documentos.js'
-import DocumentoInput from '../../../shared/ui/DocumentoInput.jsx'
-import ErrorAlert from '../../../shared/ui/ErrorAlert.jsx'
-import MaskedInput from '../../../shared/ui/MaskedInput.jsx'
-import { useSalvarCliente } from '../hooks/useClientesMutations.js'
+} from '../lib/documentos.js'
+import DocumentoInput from '../ui/DocumentoInput.jsx'
+import ErrorAlert from '../ui/ErrorAlert.jsx'
+import MaskedInput from '../ui/MaskedInput.jsx'
 import {
-  clienteSchema,
-  deCliente,
+  dePessoa,
   paraPayload,
+  pessoaSchema,
   VALORES_INICIAIS,
-} from '../schemas.js'
+} from './schemas.js'
 
 const CAMPOS = ['tipoPessoa', 'nome', 'documento', 'email', 'telefone']
 const CAPACIDADE = { FISICA: 11, JURIDICA: 14 }
 
-const MENSAGENS = {
-  conflito:
-    'Os dados do cliente foram alterados por outra pessoa. Recarregue para ver a versão atual; o que você digitou continua aqui até você escolher.',
+const mensagens = ({ singular }) => ({
+  conflito: `Os dados do ${singular} foram alterados por outra pessoa. Recarregue para ver a versão atual; o que você digitou continua aqui até você escolher.`,
   rede: 'Não foi possível salvar agora. Verifique sua conexão e tente novamente. O que você digitou foi mantido.',
-  generico:
-    'Não foi possível salvar o cliente. Revise os campos e tente novamente.',
-}
+  generico: `Não foi possível salvar o ${singular}. Revise os campos e tente novamente.`,
+})
 
 /**
- * Formulário de cadastro (sem `cliente`) e de edição (com `cliente`). Erros tratados pelo
+ * Formulário de cadastro (sem `registro`) e de edição (com `registro`) de cliente ou fornecedor
+ * (RF-FE-003/004; `config` traz os termos, a rota e os códigos de erro). Erros tratados pelo
  * `code` da API (RNF-FE-14/29). Ao trocar o tipo de pessoa o documento é re-mascarado,
- * revalidado e, se o tamanho for incompatível, limpo com aviso (RF-FE-003).
+ * revalidado e, se o tamanho for incompatível, limpo com aviso.
  */
-export default function ClienteForm({
-  cliente = null,
+export default function PessoaForm({
+  config,
+  registro = null,
   aoSalvar,
   aoRecarregar,
   aoNegar,
 }) {
-  const salvar = useSalvarCliente(cliente?.id ?? null)
+  const { chave, rota, singular, plural, codigos } = config
+  const textos = mensagens(config)
+  const salvar = config.hooks.useSalvar(registro?.id ?? null)
   // Versão lida junto com os valores iniciais; só muda em "Recarregar dados".
-  const [versao, setVersao] = useState(cliente?.versao)
+  const [versao, setVersao] = useState(registro?.versao)
   const [erro, setErro] = useState(null)
   const [aviso, setAviso] = useState(null)
   const enviando = useRef(false) // impede envio duplicado antes do próximo render
@@ -64,8 +65,8 @@ export default function ClienteForm({
     trigger,
     formState: { errors, isSubmitted },
   } = useForm({
-    resolver: zodResolver(clienteSchema),
-    defaultValues: cliente ? deCliente(cliente) : VALORES_INICIAIS,
+    resolver: zodResolver(pessoaSchema),
+    defaultValues: registro ? dePessoa(registro) : VALORES_INICIAIS,
     mode: 'onSubmit',
     reValidateMode: 'onChange',
   })
@@ -97,18 +98,17 @@ export default function ClienteForm({
   }
 
   function tratarFalha(falha) {
-    if (falha.code === 'CUSTOMER_DOCUMENT_DUPLICATE') {
+    if (falha.code === codigos.duplicado) {
       setError('documento', {
         type: 'server',
-        message:
-          'Já existe um cliente com este documento. Ele pode estar inativo; busque por ele e reative.',
+        message: `Já existe um ${singular} com este documento. Ele pode estar inativo; busque por ele e reative.`,
       })
       setFocus('documento')
     } else if (falha.code === 'COMPANY_NOT_ACTIVE') {
       setErro('empresa')
     } else if (falha.code === 'VERSION_CONFLICT') {
       setErro('conflito')
-    } else if (falha.code === 'CUSTOMER_NOT_FOUND') {
+    } else if (falha.code === codigos.naoEncontrado) {
       setErro('inexistente')
     } else if (falha.code === 'ACCESS_DENIED') {
       aoNegar?.()
@@ -129,7 +129,7 @@ export default function ClienteForm({
   async function recarregar() {
     const dados = await aoRecarregar?.()
     if (dados) {
-      reset(deCliente(dados))
+      reset(dePessoa(dados))
       setVersao(dados.versao)
     }
     setErro(null)
@@ -162,10 +162,10 @@ export default function ClienteForm({
   const invalido = (nome) => ({
     isInvalid: Boolean(errors[nome]),
     'aria-invalid': errors[nome] ? 'true' : 'false',
-    'aria-describedby': errors[nome] ? `cliente-${nome}-erro` : undefined,
+    'aria-describedby': errors[nome] ? `${chave}-${nome}-erro` : undefined,
   })
   const feedback = (nome) => (
-    <Form.Control.Feedback type="invalid" id={`cliente-${nome}-erro`}>
+    <Form.Control.Feedback type="invalid" id={`${chave}-${nome}-erro`}>
       {errors[nome]?.message}
     </Form.Control.Feedback>
   )
@@ -175,7 +175,7 @@ export default function ClienteForm({
     <Form
       noValidate
       onSubmit={aoSubmeter}
-      aria-label={cliente ? 'Editar cliente' : 'Cadastrar cliente'}
+      aria-label={registro ? `Editar ${singular}` : `Cadastrar ${singular}`}
     >
       {erro === 'empresa' && (
         <Alert variant="danger" className="mb-3">
@@ -187,16 +187,16 @@ export default function ClienteForm({
       )}
       {erro === 'inexistente' && (
         <Alert variant="danger" className="mb-3">
-          Este cliente não existe mais; ele pode ter sido excluído por outra
+          Este {singular} não existe mais; ele pode ter sido excluído por outra
           pessoa.{' '}
-          <Alert.Link as={Link} to="/clientes">
-            Voltar para a lista de clientes
+          <Alert.Link as={Link} to={rota}>
+            Voltar para a lista de {plural}
           </Alert.Link>
         </Alert>
       )}
       {erro && erro !== 'empresa' && erro !== 'inexistente' && (
         <ErrorAlert acao={acao} className="mb-3">
-          {MENSAGENS[erro]}
+          {textos[erro]}
         </ErrorAlert>
       )}
       <p className="text-body-secondary">
@@ -211,7 +211,7 @@ export default function ClienteForm({
           <Form.Check
             inline
             type="radio"
-            id="cliente-tipo-fisica"
+            id={`${chave}-tipo-fisica`}
             label="Pessoa física"
             value={TIPOS_PESSOA.FISICA}
             {...invalido('tipoPessoa')}
@@ -220,7 +220,7 @@ export default function ClienteForm({
           <Form.Check
             inline
             type="radio"
-            id="cliente-tipo-juridica"
+            id={`${chave}-tipo-juridica`}
             label="Pessoa jurídica"
             value={TIPOS_PESSOA.JURIDICA}
             {...invalido('tipoPessoa')}
@@ -228,13 +228,13 @@ export default function ClienteForm({
           />
         </div>
         {errors.tipoPessoa && (
-          <div className="text-danger small" id="cliente-tipoPessoa-erro">
+          <div className="text-danger small" id={`${chave}-tipoPessoa-erro`}>
             {errors.tipoPessoa.message}
           </div>
         )}
       </fieldset>
 
-      <Form.Group className="mb-3" controlId="cliente-nome">
+      <Form.Group className="mb-3" controlId={`${chave}-nome`}>
         <Form.Label>
           {tipo === TIPOS_PESSOA.JURIDICA ? 'Razão social' : 'Nome'}{' '}
           <span aria-hidden="true">*</span>
@@ -249,7 +249,7 @@ export default function ClienteForm({
         {feedback('nome')}
       </Form.Group>
 
-      <Form.Group className="mb-3" controlId="cliente-documento">
+      <Form.Group className="mb-3" controlId={`${chave}-documento`}>
         <Form.Label>
           {rotuloDocumento} <span aria-hidden="true">*</span>
         </Form.Label>
@@ -280,7 +280,7 @@ export default function ClienteForm({
         )}
       </Form.Group>
 
-      <Form.Group className="mb-3" controlId="cliente-email">
+      <Form.Group className="mb-3" controlId={`${chave}-email`}>
         <Form.Label>E-mail</Form.Label>
         <Form.Control
           type="email"
@@ -291,7 +291,7 @@ export default function ClienteForm({
         {feedback('email')}
       </Form.Group>
 
-      <Form.Group className="mb-4" controlId="cliente-telefone">
+      <Form.Group className="mb-4" controlId={`${chave}-telefone`}>
         <Form.Label>Telefone</Form.Label>
         <Controller
           name="telefone"
@@ -333,7 +333,7 @@ export default function ClienteForm({
         </Button>
         <Button
           as={Link}
-          to="/clientes"
+          to={rota}
           variant="outline-dark"
           disabled={salvar.isPending}
         >
