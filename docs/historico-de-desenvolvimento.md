@@ -28,6 +28,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 01/12/2026 | 10. RF-BE-005 — catálogo de produtos, serviços e categorias (backend) | Implementado, revisado e verificado por script HTTP (seção 3.11) | PR #11 |
 | 01/12/2026 | 11. Requisitos do professor: RF-FE-006 (menu e rodapé) incorporado à documentação | `RF-FE-006.md` copiado, índices e adendo do RF-FE-002 atualizados (seção 3.12) | commit `7400389` do professor |
 | 01/12/2026 | 12. RF-FE-006 — menu de navegação e rodapé (frontend) | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificação manual no navegador pendente (seção 3.12) | PR #12 (empilhado no #11) |
+| 01/12/2026 | 13. RF-FE-004 — fornecedores (frontend) + extração do comum de clientes para `shared/cadastro` | Implementado; lint, formatação e build passam; verificação manual no navegador pendente (seção 3.13) | branch `feat/rf-fe-004-fornecedores` |
 
 ---
 
@@ -129,6 +130,11 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > sim, monte o plano do RF-FE-006 /plan @docs/requisitos/frontend/RF-FE-006.md. Como engenheiro de software sênior. Implemente as especificações gerais do projeto e específicas da funcionalidade e os requisitos não funcionais relacionados. Explique as modificações aplicadas com referência à documentação de requisito, liste 3 testes manuais a serem realizados no navegador que atendam os critérios de aceitação especificados.
 
 *(Resposta do autor à pergunta do plano: manter o padrão atual de `<title>`. A IA comparou o commit `7400389` com a documentação do fork, aplicou só o que mudou (os arquivos do fork têm adaptações) e apontou os conflitos com o adendo do RF-FE-002 antes de alterá-lo.)*
+
+### P16 — Implementar o RF-FE-004 (modo `/plan`)
+> sim, monte o plano do RF-FE-004 /plan @docs/requisitos/frontend/RF-FE-004.md. Como engenheiro de software sênior. Implemente as especificações gerais do projeto e específicas da funcionalidade e os requisitos não funcionais relacionados. Explique as modificações aplicadas com referência à documentação de requisito, liste 3 testes manuais a serem realizados no navegador que atendam os critérios de aceitação especificados.
+
+*(Plano aprovado: extrair o comum de clientes para `shared/cadastro` em vez de copiar a feature.)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -335,6 +341,16 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 
 ---
 
+
+### 3.13 RF-FE-004 — Fornecedores (frontend)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-158 | **Extração para `shared/cadastro`** (API, hooks, schema, formulário, lista, ações e seletor), configurada por um objeto `config` (termos, rota, códigos `*_NOT_FOUND`/`*_DOCUMENT_DUPLICATE`/`*_HAS_HISTORY`, mensagem de histórico, `api`, `hooks`). `clientes` e `fornecedores` ficam com `config.js` e wrappers finos. | Usuário (aprovou o plano) | Copiar a feature `clientes` (o RF proíbe); extrair só o seletor e duplicar a lógica das páginas. | A refatoração mexeu em código já verificado (RF-FE-003): sem testes automatizados, a regressão só se vê no navegador. | Médio |
+| D-159 | `AcessoNegadoPage` entra por **prop `acessoNegado`**: ele vive em `features/auth` e `shared/` não importa de `features/` (RNF-FE-01). | IA | Mover a página para `shared/`. | — | Fácil |
+| D-160 | `useBuscaClientes` e `useBuscaFornecedores` continuam exportados pelos `index.js` (alias de `config.hooks.useBusca`); a API pública de `clientes` não mudou. | IA | Exportar o objeto `hooks` inteiro. | — | Fácil |
+| D-161 | Perfis de fornecedores (`ADMIN`, `OPERADOR_FINANCEIRO`) em `navigation.js` e na guarda do router, o **inverso** de clientes; o item entra entre Clientes e Empresa (Catálogo entra com o RF-FE-005). | RF-FE-004 | — | O README de clientes foi corrigido: o `financeiro@` agora vê Fornecedores. | Fácil |
+
 ---
 
 ## 4. Uso da IA: acertos, erros e lições
@@ -394,6 +410,9 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 22. **Rodar axe/Lighthouse** e testar com leitor de tela a barra e o rodapé novos (RF-FE-006; não medido).
 
 23. **Telas de erro de conexão** (`EmpresaProvider` e `SessionRestoreError`) seguem com `min-vh-100` próprio e sem rodapé: o RF-FE-006 cita "páginas de erro" entre as que têm rodapé, mas também diz que as transitórias não têm; decidir se são transitórias (RF-FE-006).
+24. **Verificar no navegador o RF-FE-004** (3 roteiros do README) e a **paridade de clientes** após a extração para `shared/cadastro` (D-158): lint, formatação e build passaram, mas nada foi exercitado no navegador.
+25. **Exercitar `SUPPLIER_HAS_HISTORY` de verdade** no frontend quando existir compras ou contas a pagar (hoje só com a resposta simulada no DevTools; junto da 15).
+26. **Rodar axe/Lighthouse** na lista, no formulário e no seletor de fornecedores (RF-FE-004; não medido).
 
 ### 5.1 Resolvidas
 
