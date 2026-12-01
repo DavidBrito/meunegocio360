@@ -28,6 +28,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 01/12/2026 | 10. RF-BE-005 — catálogo de produtos, serviços e categorias (backend) | Implementado, revisado e verificado por script HTTP (seção 3.11) | PR #11 |
 | 01/12/2026 | 11. Requisitos do professor: RF-FE-006 (menu e rodapé) incorporado à documentação | `RF-FE-006.md` copiado, índices e adendo do RF-FE-002 atualizados (seção 3.12) | commit `7400389` do professor |
 | 01/12/2026 | 12. RF-FE-006 — menu de navegação e rodapé (frontend) | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificação manual no navegador pendente (seção 3.12) | PR #12 (empilhado no #11) |
+| 01/12/2026 | 14. Ajustes da barra: logo da navbar e rótulos do menu da conta | Logo branco sólido e nítido; menu da conta com "Usuário:", "Perfil:" e "Empresa:" (seção 3.12) | branch `fix/rf-fe-006-logo-e-menu-da-conta` |
 
 ---
 
@@ -129,6 +130,13 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > sim, monte o plano do RF-FE-006 /plan @docs/requisitos/frontend/RF-FE-006.md. Como engenheiro de software sênior. Implemente as especificações gerais do projeto e específicas da funcionalidade e os requisitos não funcionais relacionados. Explique as modificações aplicadas com referência à documentação de requisito, liste 3 testes manuais a serem realizados no navegador que atendam os critérios de aceitação especificados.
 
 *(Resposta do autor à pergunta do plano: manter o padrão atual de `<title>`. A IA comparou o commit `7400389` com a documentação do fork, aplicou só o que mudou (os arquivos do fork têm adaptações) e apontou os conflitos com o adendo do RF-FE-002 antes de alterá-lo.)*
+
+### P17 — Ajustes visuais da barra (modo `/plan`)
+> Preciso de dois ajustes, um na logo que está com preenchimento preto dentro da letra o, a qualidade tá ruim. No botão administador no lado direto da tela, colocar perfil: e usuário: ao lado do label, hoje estão Administrador\nadministrador. /plan
+
+> no rótulo usar span pra ficar negrito, dois pontos o label fica embaixo.
+
+*(Resposta do autor à pergunta do plano: rotular também a empresa. A IA interpretou "o label fica embaixo" como o valor ficando na linha de baixo do rótulo.)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -332,6 +340,9 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | D-155 | Fechamento do painel na troca de rota por **ajuste de estado durante a renderização** (não por efeito), e foco/rolagem por efeito só quando o `pathname` muda. | IA (regra `set-state-in-effect` do ESLint) | `setState` dentro de `useEffect`. | — | Fácil |
 | D-156 | **Correções da revisão por agente sem contexto:** `aria-expanded` e `label` no hambúrguer (o `aria-label` passado ao `Navbar.Toggle` era sobrescrito por "Toggle navigation"), `text-break` e `max-width` nos nomes longos, `Nav` só renderizado com itens (o grupo da conta usa `ms-lg-auto`), `Container` no 404 e foco do "Voltar ao topo" no `main` quando não há barra. | Usuário aprovou a lista | Corrigir só o bloqueante. | O `aria-label` ignorado já existia desde o RF-FE-002. | Fácil |
 | D-157 | **Não corrigidos (decisão do autor):** clique no item da rota atual não rola ao topo (o RF fala em "mudança de rota"); regra `prefers-reduced-motion` do `.collapsing` redundante com o Bootstrap (mantida, sem risco); marca leva a redirecionamento para o ADMIN sem empresa (a regra do RF vale para os itens do menu). | Usuário (aceitou a sugestão) | Tratar no `onClick`; remover o CSS. | — | Fácil |
+| D-163 | **Logo da navbar regenerado a partir de `assets/logo_meunegocio360_v2_sem_fundo.png`**, em branco sólido e 594×120 px (3× os 198×40 de exibição). O `logo-branca.png` anterior (440×89) era uma redução do logotipo **vazado** `v1_branca`, cuja arte tem manchas escuras dentro do "e" e do "o"; a `v2_branca` tem manchas translúcidas no "M" e no "e". A `v2_sem_fundo` (colorida) é a mais limpa: o PNG novo usa só o **alfa** dela (RGB forçado a branco, alfa com `-level 12%,55%`), ícone à esquerda e texto à direita. | Usuário pediu o ajuste; IA escolheu a fonte | Usar a `v2_branca` (testada: borrões no "M"); limpar a `v1_branca` à mão; refazer o texto com uma fonte parecida (mudaria a marca). | O arquivo é derivado: se a arte `v2_sem_fundo` mudar, regenerar. Comando: `convert v2_sem_fundo.png -crop 880x860+760+220 -trim` (ícone) e `-crop 1930x270+250+1190 -trim` (texto), cada um com `-channel RGB -evaluate set 100% +channel -channel A -level 12%,55% +channel`, `-filter Lanczos -resize` para 120 e 58 px de altura, `+append` e `-extent 594x120`. | Fácil |
+| D-164 | **Menu da conta com rótulos** "Usuário:", "Perfil:" e "Empresa:" em `<span>` em negrito (`fw-semibold`, cor herdada), com o valor **na linha de baixo**, no dropdown (≥ lg) e no painel móvel (< lg), por um único bloco `dadosDaConta`. | Usuário (formato) | Rótulo e valor na mesma linha; só Usuário e Perfil rotulados. | O rótulo não usa `text-body-secondary`: no painel o fundo é Laranja e o Cinza não atinge 4,5:1. | Fácil |
+| D-165 | **"Empresa:" também ganhou rótulo**, além dos dois pedidos, para as três linhas terem o mesmo padrão. A barra desktop continua com o nome da empresa sem rótulo (só há espaço para o valor). | Usuário (entre rotular ou deixar) | Deixar a empresa sem rótulo. | — | Fácil |
 
 ---
 
