@@ -17,6 +17,11 @@ export const navigationItems = [
     to: '/fornecedores',
     perfis: [PERFIS.ADMIN, PERFIS.OPERADOR_FINANCEIRO],
   },
+  {
+    rotulo: 'Catálogo',
+    to: '/catalogo',
+    perfis: [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL],
+  },
   { rotulo: 'Empresa', to: '/empresa', perfis: TODOS_OS_PERFIS },
 ]
 

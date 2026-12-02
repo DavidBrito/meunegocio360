@@ -1,10 +1,16 @@
 import Button from 'react-bootstrap/Button'
 import { Link } from 'react-router'
 
-/** Ações de uma linha/cartão: Editar, Inativar (ou Reativar) e Excluir. */
+/**
+ * Ações de uma linha/cartão: Editar, Inativar (ou Reativar) e Excluir. Com `aoEditar` o primeiro
+ * botão chama a função (ex.: renomear categoria em modal, `rotuloEditar="Renomear"`); sem ele é um
+ * link para `<rota>/<id>`.
+ */
 export default function PessoaAcoes({
   config,
   registro,
+  aoEditar,
+  rotuloEditar = 'Editar',
   aoInativar,
   aoReativar,
   aoExcluir,
@@ -12,15 +18,27 @@ export default function PessoaAcoes({
 }) {
   return (
     <div className="d-flex flex-wrap gap-2">
-      <Button
-        as={Link}
-        to={`${config.rota}/${registro.id}`}
-        size="sm"
-        variant="outline-dark"
-        aria-label={`Editar ${registro.nome}`}
-      >
-        Editar
-      </Button>
+      {aoEditar ? (
+        <Button
+          size="sm"
+          variant="outline-dark"
+          onClick={() => aoEditar(registro)}
+          disabled={desabilitado}
+          aria-label={`${rotuloEditar} ${registro.nome}`}
+        >
+          {rotuloEditar}
+        </Button>
+      ) : (
+        <Button
+          as={Link}
+          to={`${config.rota}/${registro.id}`}
+          size="sm"
+          variant="outline-dark"
+          aria-label={`${rotuloEditar} ${registro.nome}`}
+        >
+          {rotuloEditar}
+        </Button>
+      )}
       {registro.ativo ? (
         <Button
           size="sm"

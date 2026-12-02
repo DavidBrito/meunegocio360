@@ -17,6 +17,12 @@ import {
   ClienteSelectDevPage,
 } from '../features/clientes'
 import {
+  CatalogoPage,
+  CategoriasPage,
+  ItemFormPage,
+  ItemSelectDevPage,
+} from '../features/catalogo'
+import {
   FornecedorFormPage,
   FornecedoresPage,
   FornecedorSelectDevPage,
@@ -109,6 +115,33 @@ export const router = createBrowserRouter([
                             {
                               path: '/dev/fornecedor-select',
                               element: <FornecedorSelectDevPage />,
+                            },
+                          ]
+                        : []),
+                    ],
+                  },
+                  {
+                    // Catálogo: ADMIN e OPERADOR_COMERCIAL (RF-FE-005). A guarda de perfil vem
+                    // antes de qualquer página: o financeiro não dispara requisições.
+                    element: (
+                      <RequireRole
+                        perfis={[PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL]}
+                      />
+                    ),
+                    children: [
+                      { path: '/catalogo', element: <CatalogoPage /> },
+                      { path: '/catalogo/novo', element: <ItemFormPage /> },
+                      {
+                        path: '/catalogo/categorias',
+                        element: <CategoriasPage />,
+                      },
+                      { path: '/catalogo/:id', element: <ItemFormPage /> },
+                      // Rota de apoio do ItemCatalogoSelect: SOMENTE em desenvolvimento.
+                      ...(import.meta.env.DEV
+                        ? [
+                            {
+                              path: '/dev/item-select',
+                              element: <ItemSelectDevPage />,
                             },
                           ]
                         : []),

@@ -30,6 +30,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 01/12/2026 | 12. RF-FE-006 — menu de navegação e rodapé (frontend) | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificação manual no navegador pendente (seção 3.12) | PR #12 (empilhado no #11) |
 | 01/12/2026 | 13. RF-FE-004 — fornecedores (frontend) + extração do comum de clientes para `shared/cadastro` | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificada em Chrome headless (seção 3.13) | PR #13 |
 | 01/12/2026 | 14. Ajustes da barra: logo da navbar e rótulos do menu da conta | Logo branco sólido e nítido; menu da conta com "Usuário:", "Perfil:" e "Empresa:" (seção 3.12) | PR #14 |
+| 01/12/2026 | 15. RF-FE-005 — catálogo de produtos e serviços (frontend) + generalização de combobox, lista e filtros | Implementado, revisado por agente sem contexto e verificado em Chrome headless (seção 3.14) | PR #15 |
 
 ---
 
@@ -143,6 +144,11 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > no rótulo usar span pra ficar negrito, dois pontos o label fica embaixo.
 
 *(Resposta do autor à pergunta do plano: rotular também a empresa. A IA interpretou "o label fica embaixo" como o valor ficando na linha de baixo do rótulo.)*
+
+### P18 — Implementar o RF-FE-005 (modo `/plan`)
+> sim, monte o plano do RF-FE-005 /plan @docs/requisitos/frontend/RF-FE-005.md. Como engenheiro de software sênior. Implemente as especificações gerais do projeto e específicas da funcionalidade e os requisitos não funcionais relacionados. Explique as modificações aplicadas com referência à documentação de requisito, liste 3 testes manuais a serem realizados no navegador que atendam os critérios de aceitação especificados.
+
+*(Plano aprovado: generalizar o que clientes e fornecedores já usam, em vez de copiar, e construir o catálogo em cima.)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -365,6 +371,20 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | D-161 | Perfis de fornecedores (`ADMIN`, `OPERADOR_FINANCEIRO`) em `navigation.js` e na guarda do router, o **inverso** de clientes; o item entra entre Clientes e Empresa (Catálogo entra com o RF-FE-005). | RF-FE-004 | — | O README de clientes foi corrigido: o `financeiro@` agora vê Fornecedores. | Fácil |
 | D-162 | **`PessoaSelect` fica em `shared/cadastro`, não em `shared/ui`** (o RF-FE-004 cita `shared/ui` para o combobox genérico): ele depende de `config.hooks.useBusca` e dos termos do cadastro, então é um seletor de pessoa; não há duplicação. | IA, aceito pelo usuário após a revisão por agente | Separar o combobox puro (ARIA, teclado, `aria-live`) em `shared/ui` e deixar só a busca em `shared/cadastro`. | Se um segundo seletor (ex.: itens do catálogo, RF-FE-005) precisar do mesmo combobox, extrair então. | Fácil |
 
+
+### 3.14 RF-FE-005 — Catálogo de produtos e serviços (frontend)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-168 | **Generalização antes do catálogo** (sem mudar o comportamento de clientes e fornecedores): `shared/ui/ComboboxBusca` (o combobox ARIA de `PessoaSelect`, cumprindo o que a D-162 previa), `ListaConteudo`, `useAcoesRegistro` + `AvisoAcao`/`ModaisAcao` e `termos` (gênero) extraídos de `PessoasListaPage`; `useUrlFilters` e `ListToolbar` aceitam filtros extras; `criarApiCadastro`/`criarHooksCadastro` aceitam `filtros` e `invalidar`. | Usuário (aprovou o plano) | Copiar a lista de clientes para o catálogo; duplicar o combobox. | Os roteiros headless de clientes e fornecedores deram o mesmo resultado antes e depois. | Médio |
+| D-169 | **Uma feature `catalogo`** com o campo `tipo` (o RF proíbe features separadas) e as categorias dentro dela; `CATEGORIA` usa `genero: 'f'` ("categoria inativada") e invalida também o cache dos itens. `PessoaAcoes` (nome herdado) ganhou `aoEditar`/`rotuloEditar` para **Renomear** em modal. | IA | Duas features; renomear `PessoaAcoes`. | O nome `PessoaAcoes`/`PessoaSelect` já não descreve só pessoas. | Fácil |
+| D-170 | **Moeda por *string*** (`shared/lib/moeda.js`): `mascaraMoeda` aceita digitação livre (ponto de milhar, vírgula, 2 casas) e **mantém o `-`** para a mensagem "O preço não pode ser negativo." aparecer; `paraDecimal("1.234,5")` → `"1234.50"`; `formatarBRL("89.90")` → `"R$ 89,90"`. Sem `Number`/`float` (ponto de atenção do RF). | IA | `Intl.NumberFormat` sobre `Number`; máscara estilo centavos (digitar desloca). | Colar "1234.5" (ponto decimal) vira "12.345": ambíguo, fica a regra pt-BR. | Fácil |
+| D-171 | **Categoria inativa mantida na edição:** o select lista as categorias ativas **mais a categoria atual do item**, marcada "(inativa)", porque o servidor permite mantê-la (D-138); sem isso salvar a apagaria em silêncio. Verificado no navegador. | IA | Só categorias ativas. | — | Fácil |
+| D-172 | **Filtro de categoria** usa as **100 primeiras categorias ativas** (limite da API); `categoriaId` inválido na URL é ignorado, e uma categoria que deixou de ser ativa continua visível no filtro como "Categoria selecionada (inativa)". | IA | Combobox de categoria com busca. | Mais de 100 categorias ativas deixam algumas fora do filtro (pendência 28). | Fácil |
+| D-173 | **Unidade:** vai para maiúsculas ao digitar; o padrão `UN`/`H` acompanha o tipo **na criação, enquanto a pessoa não a alterou** (`dirtyFields`). **Tipo na edição** é desabilitado por `<fieldset disabled>`, e o payload do `PUT` usa o tipo do item (o RHF não lê rádio desabilitado). | IA (lint `react-hooks/refs` impediu `useRef`) | `useRef` para marcar "alterada". | — | Fácil |
+| D-174 | **Correções da revisão por agente sem contexto:** `CategoriaModal` recarrega a versão pela **lista** (não existe `GET /categorias/{id}`, D-143), devolve o foco ao campo com erro (feedback com `role="alert"`) e usa `ref` contra envio duplicado; `CATEGORY_INVALID` zera a categoria do formulário; colar preço no formato da API ("89.90") vira decimal (`colagemDecimal`, só na colagem: ao digitar, "1.23" é parte de "1.234"); `-0,00` vai como `"0.00"`; `trim` na descrição antes do limite; busca com `maxLengthBusca` por tela (160, 150 em itens, 80 em categorias); "(inativa)" só depois de as categorias carregarem, com aviso e **Tentar novamente** na falha; cartão móvel com `<dl>` de pares `dt`/`dd` em `<div>`; link de categorias por `CATEGORIA.rota`. Verificados em Chrome headless. | Usuário (aprovou a lista) | Corrigir só os dois importantes. | — | Fácil |
+| D-175 | **Não corrigido:** `toUpperCase()` a cada tecla move o cursor ao editar no meio da unidade (máx. 6 caracteres). Trocar por CSS mais conversão no envio mudaria o comportamento já verificado. | Usuário (aceitou a sugestão) | `text-transform: uppercase` + conversão no envio. | Se a unidade passar a aceitar mais caracteres. | Fácil |
+
 ---
 
 ## 4. Uso da IA: acertos, erros e lições
@@ -427,6 +447,9 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 24. **Completar a verificação do RF-FE-004** no que o Chrome headless não cobriu: perfil `ADMIN` nas telas de fornecedores e largura de 768 px (os 3 roteiros e a paridade de clientes passaram, ver 5.1).
 25. **Exercitar `SUPPLIER_HAS_HISTORY` de verdade** no frontend quando existir compras ou contas a pagar (hoje só com a resposta simulada no DevTools; junto da 15).
 26. **Rodar axe/Lighthouse** na lista, no formulário e no seletor de fornecedores (RF-FE-004; não medido).
+27. **Exercitar `ITEM_HAS_HISTORY` de verdade** no frontend quando existir vendas ou compras (hoje só com a resposta simulada no DevTools; junto da 19).
+28. **Filtro de categoria limitado a 100 categorias ativas** (limite da API, D-172): trocar por um seletor com busca se o catálogo crescer.
+29. **Rodar axe/Lighthouse** na lista, no formulário, nas categorias e no seletor do catálogo (RF-FE-005; não medido), e testar o formulário com leitor de tela.
 
 ### 5.1 Resolvidas
 
