@@ -19,6 +19,16 @@ export function mascaraMoeda(valor = '') {
   return `${negativo ? '-' : ''}${agruparMilhar(inteiro)}${temVirgula ? `,${decimais}` : ''}`
 }
 
+/**
+ * Texto COLADO no formato da API ("89.90", "R$ 1234.5": um único ponto, 1 ou 2 casas, sem
+ * vírgula) -> mesmo valor em pt-BR ("89,90"); qualquer outro texto -> `null` (a máscara normal
+ * cuida). Só vale para colagem: ao digitar, "1.23" é parte de "1.234" e não um decimal.
+ */
+export function colagemDecimal(texto = '') {
+  const m = /^\s*(-?)\s*(?:R\$)?\s*(\d+)\.(\d{1,2})\s*$/.exec(String(texto))
+  return m ? `${m[1]}${m[2]},${m[3]}` : null
+}
+
 /** "1.234,5" -> "1234.50" (decimal em texto, 2 casas); texto sem dígitos -> "". */
 export function paraDecimal(valor = '') {
   const texto = String(valor).trim()
@@ -29,7 +39,8 @@ export function paraDecimal(valor = '') {
   if (!inteiroBruto && !decimaisBrutos) return ''
   const inteiro = semZerosAEsquerda(inteiroBruto) || '0'
   const decimais = `${decimaisBrutos}00`.slice(0, 2)
-  return `${negativo ? '-' : ''}${inteiro}.${decimais}`
+  const zero = inteiro === '0' && decimais === '00'
+  return `${negativo && !zero ? '-' : ''}${inteiro}.${decimais}` // "-0,00" é zero, sem sinal
 }
 
 /** "1234.50" (da API) -> "R$ 1.234,50"; sem valor -> "—". */

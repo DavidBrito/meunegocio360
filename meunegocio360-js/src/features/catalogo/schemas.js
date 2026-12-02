@@ -45,6 +45,7 @@ export const itemSchema = z.object({
     .max(150, MSG_NOME),
   descricao: z
     .string()
+    .trim()
     .max(500, 'A descrição deve ter no máximo 500 caracteres.'),
   categoriaId: z.string(),
   unidade: z

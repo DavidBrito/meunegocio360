@@ -65,6 +65,7 @@ export default function CategoriasPage() {
         q={filtros.q}
         situacao={filtros.situacao}
         rotuloBusca="Buscar por nome"
+        maxLengthBusca={80}
         aoBuscar={(q) => atualizar({ q }, { substituir: true })}
         aoMudarSituacao={(valor) => atualizar({ situacao: valor })}
       />

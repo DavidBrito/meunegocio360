@@ -15,6 +15,7 @@ export default function ListToolbar({
   aoBuscar,
   aoMudarSituacao,
   rotuloBusca = 'Buscar por nome ou documento',
+  maxLengthBusca = 160, // limite de `q` na API: 160 em clientes e fornecedores, 150 em itens, 80 em categorias
   children = null,
 }) {
   const [texto, setTexto] = useState(q)
@@ -42,7 +43,7 @@ export default function ListToolbar({
             id="lista-busca"
             type="search"
             autoComplete="off"
-            maxLength={160} // limite de `q` na API (RF-BE-003)
+            maxLength={maxLengthBusca}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
           />

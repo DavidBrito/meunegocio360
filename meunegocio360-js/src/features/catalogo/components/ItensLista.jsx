@@ -84,32 +84,21 @@ export default function ItensLista({ itens, ...acoes }) {
                   <TipoBadge tipo={item.tipo} />
                 </div>
                 <dl className="mb-3 small">
-                  <dt className="d-inline fw-normal text-body-secondary">
-                    Preço:{' '}
-                  </dt>
-                  <dd className="d-inline">{formatarBRL(item.preco)}</dd>
-                  <span className="text-body-secondary"> / </span>
-                  <dd className="d-inline">{item.unidade}</dd>
-                  <br />
-                  {item.codigo && (
-                    <>
-                      <dt className="d-inline fw-normal text-body-secondary">
-                        Código:{' '}
-                      </dt>
-                      <dd className="d-inline text-break">{item.codigo}</dd>
-                      <br />
-                    </>
-                  )}
-                  {item.categoria && (
-                    <>
-                      <dt className="d-inline fw-normal text-body-secondary">
-                        Categoria:{' '}
-                      </dt>
-                      <dd className="d-inline text-break">
-                        {item.categoria.nome}
-                      </dd>
-                    </>
-                  )}
+                  {[
+                    ['Preço', formatarBRL(item.preco)],
+                    ['Unidade', item.unidade],
+                    ['Código', item.codigo],
+                    ['Categoria', item.categoria?.nome],
+                  ]
+                    .filter(([, valor]) => valor)
+                    .map(([rotulo, valor]) => (
+                      <div key={rotulo}>
+                        <dt className="d-inline fw-normal text-body-secondary">
+                          {rotulo}:{' '}
+                        </dt>
+                        <dd className="d-inline text-break">{valor}</dd>
+                      </div>
+                    ))}
                 </dl>
                 <PessoaAcoes config={ITEM} registro={item} {...acoes} />
               </Card.Body>

@@ -7,7 +7,7 @@ import Form from 'react-bootstrap/Form'
 import Spinner from 'react-bootstrap/Spinner'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
-import { mascaraMoeda } from '../../../shared/lib/moeda.js'
+import { colagemDecimal, mascaraMoeda } from '../../../shared/lib/moeda.js'
 import ErrorAlert from '../../../shared/ui/ErrorAlert.jsx'
 import MaskedInput from '../../../shared/ui/MaskedInput.jsx'
 import { CATEGORIA, ITEM } from '../config.js'
@@ -80,11 +80,18 @@ export default function ItemForm({
 
   // Categorias ativas e, na edição, a categoria atual do item mesmo se foi inativada depois: o
   // servidor deixa mantê-la (D-138), e sem ela na lista o salvar a apagaria em silêncio.
+  // "(inativa)" só depois que as categorias carregaram: antes, o rótulo é o nome, sem juízo.
   const ativas = categorias.data?.content ?? []
   const atual = item?.categoria
   const opcoesCategoria =
     atual && !ativas.some((c) => c.id === atual.id)
-      ? [...ativas, { id: atual.id, nome: `${atual.nome} (inativa)` }]
+      ? [
+          ...ativas,
+          {
+            id: atual.id,
+            nome: categorias.isSuccess ? `${atual.nome} (inativa)` : atual.nome,
+          },
+        ]
       : ativas
 
   const enviar = handleSubmit(async (valores) => {
@@ -122,6 +129,9 @@ export default function ItemForm({
       })
       setFocus('codigo')
     } else if (falha.code === 'CATEGORY_INVALID') {
+      // A categoria deixou de valer: o campo volta a "Sem categoria" (o que a tela mostra e o que
+      // o próximo envio leva), em vez de reenviar o id inválido.
+      setValue('categoriaId', '')
       setError('categoriaId', {
         type: 'server',
         message: 'Selecione uma categoria ativa.',
@@ -302,9 +312,22 @@ export default function ItemForm({
           ))}
         </Form.Select>
         {feedback('categoriaId')}
+        {categorias.isError && (
+          <Form.Text className="d-block text-danger" role="alert">
+            Não foi possível carregar as categorias.{' '}
+            <Button
+              variant="link"
+              size="sm"
+              className="p-0 align-baseline"
+              onClick={() => categorias.refetch()}
+            >
+              Tentar novamente
+            </Button>
+          </Form.Text>
+        )}
         <Form.Text>
           Só categorias ativas podem ser escolhidas. Gerencie-as em{' '}
-          <Link to="/catalogo/categorias">Categorias</Link>.
+          <Link to={CATEGORIA.rota}>Categorias</Link>.
         </Form.Text>
       </Form.Group>
 
@@ -342,6 +365,15 @@ export default function ItemForm({
               value={value}
               onChange={onChange}
               onBlur={onBlur}
+              onPaste={(evento) => {
+                // Preço colado no formato da API ("89.90") é decimal, não milhar.
+                const decimal = colagemDecimal(
+                  evento.clipboardData.getData('text'),
+                )
+                if (decimal === null) return
+                evento.preventDefault()
+                onChange(mascaraMoeda(decimal))
+              }}
               name={name}
               type="text"
               inputMode="decimal"

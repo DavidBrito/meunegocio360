@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Alert from 'react-bootstrap/Alert'
 import Button from 'react-bootstrap/Button'
 import Form from 'react-bootstrap/Form'
@@ -24,23 +24,33 @@ export default function CategoriaModal({
   const [versao, setVersao] = useState(categoria?.versao)
   const [erroNome, setErroNome] = useState(null)
   const [alerta, setAlerta] = useState(null)
+  const campo = useRef(null)
+  const enviando = useRef(false) // impede envio duplicado antes do próximo render (RNF-FE-25)
+
+  // Erro de nome: aparece ligado ao campo e o foco volta a ele (anunciado a leitores de tela).
+  function erroDoNome(mensagem) {
+    setErroNome(mensagem)
+    campo.current?.focus()
+  }
 
   async function enviar(evento) {
     evento.preventDefault()
-    if (salvar.isPending) return
+    if (enviando.current) return
     const texto = nome.trim()
-    if (texto.length === 0) return setErroNome('Informe o nome.')
-    if (texto.length < 2 || texto.length > 80) return setErroNome(MSG_NOME)
+    if (texto.length === 0) return erroDoNome('Informe o nome.')
+    if (texto.length < 2 || texto.length > 80) return erroDoNome(MSG_NOME)
+    enviando.current = true
     setErroNome(null)
     setAlerta(null)
     try {
       await salvar.mutateAsync({ nome: texto, versao })
       aoSalvar(categoria ? 'Categoria renomeada.' : 'Categoria criada.')
     } catch (falha) {
+      enviando.current = false
       if (falha.code === CATEGORIA.codigos.duplicado)
-        setErroNome('Já existe uma categoria com este nome.')
+        erroDoNome('Já existe uma categoria com este nome.')
       else if (falha.code === 'VALIDATION_ERROR')
-        setErroNome(falha.errors?.[0]?.message ?? MSG_NOME)
+        erroDoNome(falha.errors?.[0]?.message ?? MSG_NOME)
       else if (falha.code === 'VERSION_CONFLICT') setAlerta('conflito')
       else if (falha.code === CATEGORIA.codigos.naoEncontrado)
         setAlerta('inexistente')
@@ -50,13 +60,24 @@ export default function CategoriaModal({
     }
   }
 
+  // Não existe `GET /categorias/{id}` (D-143): a versão atual vem da lista (até 100 categorias,
+  // ativas e inativas). Se não aparecer, a categoria deixou de existir.
   async function recarregar() {
-    const atual = await CATEGORIA.api.obter(categoria.id).catch(() => null)
-    if (atual) {
+    try {
+      const pagina = await CATEGORIA.api.listar({
+        situacao: 'TODOS',
+        pagina: 1,
+        tamanho: 100,
+      })
+      const atual = pagina.content.find((c) => c.id === categoria.id)
+      if (!atual) return setAlerta('inexistente')
       setNome(atual.nome)
       setVersao(atual.versao)
+      setErroNome(null)
       setAlerta(null)
-    } else setAlerta('rede')
+    } catch {
+      setAlerta('rede')
+    }
   }
 
   const textos = {
@@ -91,6 +112,7 @@ export default function CategoriaModal({
               Nome <span aria-hidden="true">*</span>
             </Form.Label>
             <Form.Control
+              ref={campo}
               type="text"
               autoComplete="off"
               autoFocus
@@ -101,7 +123,11 @@ export default function CategoriaModal({
               aria-describedby={erroNome ? 'categoria-nome-erro' : undefined}
               onChange={(e) => setNome(e.target.value)}
             />
-            <Form.Control.Feedback type="invalid" id="categoria-nome-erro">
+            <Form.Control.Feedback
+              type="invalid"
+              id="categoria-nome-erro"
+              role="alert"
+            >
               {erroNome}
             </Form.Control.Feedback>
           </Form.Group>

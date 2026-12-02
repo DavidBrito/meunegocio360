@@ -52,13 +52,20 @@ export default function CatalogoPage() {
 
   const ativas = categorias.data?.content ?? []
   // Categoria da URL que não está entre as ativas (ex.: foi inativada): continua visível no filtro.
-  const opcoesCategoria =
+  // "(inativa)" só depois que as categorias carregaram; antes, o rótulo é neutro.
+  const naoAtiva =
     filtros.categoriaId && !ativas.some((c) => c.id === filtros.categoriaId)
-      ? [
-          ...ativas,
-          { id: filtros.categoriaId, nome: 'Categoria selecionada (inativa)' },
-        ]
-      : ativas
+  const opcoesCategoria = naoAtiva
+    ? [
+        ...ativas,
+        {
+          id: filtros.categoriaId,
+          nome: categorias.isSuccess
+            ? 'Categoria selecionada (inativa)'
+            : 'Categoria selecionada',
+        },
+      ]
+    : ativas
   const comFiltro =
     filtros.q !== '' ||
     filtros.situacao !== 'ATIVO' ||
@@ -86,6 +93,7 @@ export default function CatalogoPage() {
         q={filtros.q}
         situacao={filtros.situacao}
         rotuloBusca="Buscar por nome ou código"
+        maxLengthBusca={150}
         aoBuscar={(q) => atualizar({ q }, { substituir: true })}
         aoMudarSituacao={(valor) => atualizar({ situacao: valor })}
       >
@@ -115,6 +123,19 @@ export default function CatalogoPage() {
               </option>
             ))}
           </Form.Select>
+          {categorias.isError && (
+            <Form.Text className="text-danger" role="alert">
+              Não foi possível carregar as categorias.{' '}
+              <Button
+                variant="link"
+                size="sm"
+                className="p-0 align-baseline"
+                onClick={() => categorias.refetch()}
+              >
+                Tentar novamente
+              </Button>
+            </Form.Text>
+          )}
         </Col>
       </ListToolbar>
 
