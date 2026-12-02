@@ -98,6 +98,13 @@ Componente `AppFooter` (`shared/ui`), `<footer>` com `bg-footer` (Laranja amarro
 - **Conteúdo estático:** sem requisições, sem dados da API e sem links mortos. O rodapé NÃO DEVE carregar recursos de terceiros (RNF-025).
 - **Responsivo:** em 360 px, os blocos empilham e centralizam; a partir de `md`, identificação à esquerda e direitos/"Voltar ao topo" à direita (grade do Bootstrap, RNF-FE-26).
 
+## Adendo do fork: marca e menu da conta
+
+> **Decisões do autor deste fork (não constam no requisito original).** Registradas em [`historico-de-desenvolvimento.md`](../../historico-de-desenvolvimento.md) (D-163 a D-167). O texto acima, do professor, não foi alterado.
+
+- **Marca:** o logotipo branco fica **diretamente sobre o laranja** da barra, sem bloco Preto (onde o texto acima diz "sobre fundo Preto"). O contraste é de cerca de 3,7:1, aceito por ser logotipo (isento da exigência de 4,5:1 de texto, WCAG 1.4.3); o PNG é derivado da arte `v2_sem_fundo` (D-163).
+- **Menu da conta:** os dados aparecem como "Usuário:", "Perfil:" e "Empresa:", cada rótulo em negrito com o valor na linha de baixo, nesta ordem, **no dropdown e também no painel móvel** (onde o texto acima lista "empresa, nome, perfil") (D-164 a D-166).
+
 ## Critérios de aceite
 
 ```gherkin

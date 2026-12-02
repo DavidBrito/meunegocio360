@@ -111,6 +111,25 @@ export default function AppLayout() {
     : 'Empresa não cadastrada'
   const rotuloPerfil = ROTULOS_PERFIL[usuario.perfil]
   const itens = itensDeNavegacao(usuario.perfil, estado === 'ativa')
+  // Usuário, perfil e empresa: rótulo em negrito com o valor logo abaixo (menu da conta e painel
+  // móvel). O rótulo herda a cor Preta: no painel o fundo é Laranja e o Cinza não atinge 4,5:1.
+  const dadosDaConta = (
+    <div className="mb-3">
+      {[
+        ['Usuário:', usuario.nome],
+        ['Perfil:', rotuloPerfil],
+        ['Empresa:', nomeEmpresa],
+      ].map(([rotulo, valor], i, itens) => (
+        <div
+          key={rotulo}
+          className={`text-break${i < itens.length - 1 ? ' mb-2' : ''}`}
+        >
+          <span className="d-block fw-semibold">{rotulo}</span>
+          {valor}
+        </div>
+      ))}
+    </div>
+  )
   const botaoSair = (
     <Button
       variant="outline-dark"
@@ -206,9 +225,7 @@ export default function AppLayout() {
                     {usuario.nome.split(' ')[0]}
                   </Dropdown.Toggle>
                   <Dropdown.Menu className="menu-conta p-3">
-                    <div className="fw-semibold text-break">{usuario.nome}</div>
-                    <div>{rotuloPerfil}</div>
-                    <div className="mb-3 text-break">{nomeEmpresa}</div>
+                    {dadosDaConta}
                     {botaoSair}
                   </Dropdown.Menu>
                 </Dropdown>
@@ -216,11 +233,7 @@ export default function AppLayout() {
               {/* Tela estreita: bloco da conta dentro do painel, sem Dropdown aninhado */}
               <div className="d-lg-none pb-2">
                 <hr className="my-2" />
-                <div className="lh-sm mb-3">
-                  <div className="fw-semibold text-break">{nomeEmpresa}</div>
-                  <div className="text-break">{usuario.nome}</div>
-                  <div className="small">{rotuloPerfil}</div>
-                </div>
+                {dadosDaConta}
                 {botaoSair}
               </div>
             </Navbar.Collapse>
