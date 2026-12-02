@@ -5,7 +5,8 @@ import Row from 'react-bootstrap/Row'
 import { useDebouncedValue } from '../lib/useDebouncedValue.js'
 
 /**
- * Barra da listagem: busca com *debounce* de 400 ms e filtro de situação. O valor da busca na
+ * Barra da listagem: busca com *debounce* de 400 ms e filtro de situação (mais `children`, filtros
+ * extras da tela). O valor da busca na
  * URL é a fonte da verdade: ao mudar de fora (ex.: "Limpar filtros"), o campo acompanha.
  */
 export default function ListToolbar({
@@ -14,6 +15,7 @@ export default function ListToolbar({
   aoBuscar,
   aoMudarSituacao,
   rotuloBusca = 'Buscar por nome ou documento',
+  children = null,
 }) {
   const [texto, setTexto] = useState(q)
   const atrasado = useDebouncedValue(texto, 400)
@@ -34,7 +36,7 @@ export default function ListToolbar({
   return (
     <Form role="search" onSubmit={(e) => e.preventDefault()} className="mb-3">
       <Row className="g-2 align-items-end">
-        <Col xs={12} md={8}>
+        <Col xs={12} md={children ? 12 : 8}>
           <Form.Label htmlFor="lista-busca">{rotuloBusca}</Form.Label>
           <Form.Control
             id="lista-busca"
@@ -45,6 +47,9 @@ export default function ListToolbar({
             onChange={(e) => setTexto(e.target.value)}
           />
         </Col>
+        {
+          children /* filtros extras da tela (cada um em uma <Col md={4}>), antes da situação */
+        }
         <Col xs={12} md={4}>
           <Form.Label htmlFor="lista-situacao">Situação</Form.Label>
           <Form.Select

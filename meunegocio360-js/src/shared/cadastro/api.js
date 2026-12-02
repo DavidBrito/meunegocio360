@@ -7,13 +7,16 @@ import { request } from '../lib/http'
  */
 export function criarApiCadastro(recurso) {
   return {
-    listar({ q, situacao, pagina, tamanho = 20, signal }) {
+    listar({ q, situacao, pagina, tamanho = 20, filtros = {}, signal }) {
       const params = new URLSearchParams({
         page: String(pagina - 1),
         size: String(tamanho),
         situacao,
       })
       if (q) params.set('q', q)
+      // Filtros extras da tela (ex.: tipo e categoriaId do catálogo); vazios não vão à API.
+      for (const [chave, valor] of Object.entries(filtros))
+        if (valor) params.set(chave, valor)
       return request(`/${recurso}?${params}`, { signal })
     },
     obter: (id) => request(`/${recurso}/${id}`),
