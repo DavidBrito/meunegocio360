@@ -104,6 +104,7 @@ export function useAcoesRegistro(
 
   return {
     aviso,
+    avisarSucesso: sucesso,
     limparAviso: () => setAviso(null),
     negado,
     ocupado: situacao.isPending || exclusao.isPending,
