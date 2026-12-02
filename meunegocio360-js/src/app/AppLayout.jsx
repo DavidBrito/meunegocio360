@@ -119,8 +119,11 @@ export default function AppLayout() {
         ['Usuário:', usuario.nome],
         ['Perfil:', rotuloPerfil],
         ['Empresa:', nomeEmpresa],
-      ].map(([rotulo, valor]) => (
-        <div key={rotulo} className="mb-2 text-break">
+      ].map(([rotulo, valor], i, itens) => (
+        <div
+          key={rotulo}
+          className={`text-break${i < itens.length - 1 ? ' mb-2' : ''}`}
+        >
           <span className="d-block fw-semibold">{rotulo}</span>
           {valor}
         </div>
