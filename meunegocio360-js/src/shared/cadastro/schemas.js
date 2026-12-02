@@ -8,12 +8,12 @@ import {
   validarCnpj,
   validarCpf,
   validarTelefone,
-} from '../../shared/lib/documentos.js'
+} from '../lib/documentos.js'
 
 const MSG_NOME = 'O nome deve ter entre 2 e 150 caracteres.'
 
 // Espelha a validação do servidor, sem substituí-la (RNF-020, RNF-FE-20).
-export const clienteSchema = z
+export const pessoaSchema = z
   .object({
     tipoPessoa: z.enum(Object.values(TIPOS_PESSOA), {
       error: 'Selecione o tipo de pessoa.',
@@ -59,13 +59,13 @@ export const VALORES_INICIAIS = {
   telefone: '',
 }
 
-/** Cliente da API -> valores do formulário (com máscara). */
-export const deCliente = (cliente) => ({
-  tipoPessoa: cliente.tipoPessoa,
-  nome: cliente.nome,
-  documento: mascaraDocumento(cliente.tipoPessoa, cliente.documento),
-  email: cliente.email ?? '',
-  telefone: mascaraTelefone(cliente.telefone ?? ''),
+/** Registro da API (cliente ou fornecedor) -> valores do formulário (com máscara). */
+export const dePessoa = (registro) => ({
+  tipoPessoa: registro.tipoPessoa,
+  nome: registro.nome,
+  documento: mascaraDocumento(registro.tipoPessoa, registro.documento),
+  email: registro.email ?? '',
+  telefone: mascaraTelefone(registro.telefone ?? ''),
 })
 
 /** Valores do formulário -> corpo da API: documento e telefone só com dígitos (RNF-FE-28). */

@@ -28,6 +28,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 01/12/2026 | 10. RF-BE-005 — catálogo de produtos, serviços e categorias (backend) | Implementado, revisado e verificado por script HTTP (seção 3.11) | PR #11 |
 | 01/12/2026 | 11. Requisitos do professor: RF-FE-006 (menu e rodapé) incorporado à documentação | `RF-FE-006.md` copiado, índices e adendo do RF-FE-002 atualizados (seção 3.12) | commit `7400389` do professor |
 | 01/12/2026 | 12. RF-FE-006 — menu de navegação e rodapé (frontend) | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificação manual no navegador pendente (seção 3.12) | PR #12 (empilhado no #11) |
+| 01/12/2026 | 13. RF-FE-004 — fornecedores (frontend) + extração do comum de clientes para `shared/cadastro` | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificada em Chrome headless (seção 3.13) | PR #13 |
 
 ---
 
@@ -129,6 +130,11 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > sim, monte o plano do RF-FE-006 /plan @docs/requisitos/frontend/RF-FE-006.md. Como engenheiro de software sênior. Implemente as especificações gerais do projeto e específicas da funcionalidade e os requisitos não funcionais relacionados. Explique as modificações aplicadas com referência à documentação de requisito, liste 3 testes manuais a serem realizados no navegador que atendam os critérios de aceitação especificados.
 
 *(Resposta do autor à pergunta do plano: manter o padrão atual de `<title>`. A IA comparou o commit `7400389` com a documentação do fork, aplicou só o que mudou (os arquivos do fork têm adaptações) e apontou os conflitos com o adendo do RF-FE-002 antes de alterá-lo.)*
+
+### P16 — Implementar o RF-FE-004 (modo `/plan`)
+> sim, monte o plano do RF-FE-004 /plan @docs/requisitos/frontend/RF-FE-004.md. Como engenheiro de software sênior. Implemente as especificações gerais do projeto e específicas da funcionalidade e os requisitos não funcionais relacionados. Explique as modificações aplicadas com referência à documentação de requisito, liste 3 testes manuais a serem realizados no navegador que atendam os critérios de aceitação especificados.
+
+*(Plano aprovado: extrair o comum de clientes para `shared/cadastro` em vez de copiar a feature.)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -335,6 +341,17 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 
 ---
 
+
+### 3.13 RF-FE-004 — Fornecedores (frontend)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-158 | **Extração para `shared/cadastro`** (API, hooks, schema, formulário, lista, ações e seletor), configurada por um objeto `config` (termos, rota, códigos `*_NOT_FOUND`/`*_DOCUMENT_DUPLICATE`/`*_HAS_HISTORY`, mensagem de histórico, `api`, `hooks`). `clientes` e `fornecedores` ficam com `config.js` e wrappers finos. | Usuário (aprovou o plano) | Copiar a feature `clientes` (o RF proíbe); extrair só o seletor e duplicar a lógica das páginas. | A refatoração mexeu em código já verificado (RF-FE-003): sem testes automatizados, a regressão só se vê no navegador. | Médio |
+| D-159 | `AcessoNegadoPage` entra por **prop `acessoNegado`**: ele vive em `features/auth` e `shared/` não importa de `features/` (RNF-FE-01). | IA | Mover a página para `shared/`. | — | Fácil |
+| D-160 | `useBuscaClientes` e `useBuscaFornecedores` continuam exportados pelos `index.js` (alias de `config.hooks.useBusca`); a API pública de `clientes` não mudou. | IA | Exportar o objeto `hooks` inteiro. | — | Fácil |
+| D-161 | Perfis de fornecedores (`ADMIN`, `OPERADOR_FINANCEIRO`) em `navigation.js` e na guarda do router, o **inverso** de clientes; o item entra entre Clientes e Empresa (Catálogo entra com o RF-FE-005). | RF-FE-004 | — | O README de clientes foi corrigido: o `financeiro@` agora vê Fornecedores. | Fácil |
+| D-162 | **`PessoaSelect` fica em `shared/cadastro`, não em `shared/ui`** (o RF-FE-004 cita `shared/ui` para o combobox genérico): ele depende de `config.hooks.useBusca` e dos termos do cadastro, então é um seletor de pessoa; não há duplicação. | IA, aceito pelo usuário após a revisão por agente | Separar o combobox puro (ARIA, teclado, `aria-live`) em `shared/ui` e deixar só a busca em `shared/cadastro`. | Se um segundo seletor (ex.: itens do catálogo, RF-FE-005) precisar do mesmo combobox, extrair então. | Fácil |
+
 ---
 
 ## 4. Uso da IA: acertos, erros e lições
@@ -394,8 +411,12 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 22. **Rodar axe/Lighthouse** e testar com leitor de tela a barra e o rodapé novos (RF-FE-006; não medido).
 
 23. **Telas de erro de conexão** (`EmpresaProvider` e `SessionRestoreError`) seguem com `min-vh-100` próprio e sem rodapé: o RF-FE-006 cita "páginas de erro" entre as que têm rodapé, mas também diz que as transitórias não têm; decidir se são transitórias (RF-FE-006).
+24. **Completar a verificação do RF-FE-004** no que o Chrome headless não cobriu: perfil `ADMIN` nas telas de fornecedores e largura de 768 px (os 3 roteiros e a paridade de clientes passaram, ver 5.1).
+25. **Exercitar `SUPPLIER_HAS_HISTORY` de verdade** no frontend quando existir compras ou contas a pagar (hoje só com a resposta simulada no DevTools; junto da 15).
+26. **Rodar axe/Lighthouse** na lista, no formulário e no seletor de fornecedores (RF-FE-004; não medido).
 
 ### 5.1 Resolvidas
 
+- **Verificação do RF-FE-004 e paridade de clientes** após a extração para `shared/cadastro` (D-158): os 3 roteiros do README rodaram em Chrome headless (CDP) contra o backend e o Vite reais; todos os checks passaram (acesso por perfil sem requisição, cadastro, busca sem acento, paginação, `SUPPLIER_HAS_HISTORY` simulado, seletor, clientes iguais ao RF-FE-003, 360 px sem rolagem horizontal). Script descartável fora do repositório (D-058).
 - **Validar a busca sem acento no PostgreSQL** (collation ICU não determinística + `unaccent`, ADR 0002): feito antes do RF-BE-003; a estratégia foi ajustada no [ADR 0006](./adr/0006-busca-sem-acento-e-caixa.md) (D-100). O que falta confirmar no Render está no item 9.
 - **Ordem de merge** do adendo `feat/rf-be-002-empresas-inativas` e do `feat/rf-fe-002-empresa`: mergeados nessa ordem (PR #5 e PR #6).

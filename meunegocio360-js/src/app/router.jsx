@@ -16,6 +16,11 @@ import {
   ClientesPage,
   ClienteSelectDevPage,
 } from '../features/clientes'
+import {
+  FornecedorFormPage,
+  FornecedoresPage,
+  FornecedorSelectDevPage,
+} from '../features/fornecedores'
 import { PERFIS } from '../shared/lib/perfis.js'
 import AppLayout from './AppLayout.jsx'
 import { HomePage, NotFoundPage } from './lazyPages.js'
@@ -75,6 +80,35 @@ export const router = createBrowserRouter([
                             {
                               path: '/dev/cliente-select',
                               element: <ClienteSelectDevPage />,
+                            },
+                          ]
+                        : []),
+                    ],
+                  },
+                  {
+                    // Fornecedores: ADMIN e OPERADOR_FINANCEIRO (RF-FE-004), o inverso de
+                    // clientes. A guarda de perfil vem antes de qualquer página.
+                    element: (
+                      <RequireRole
+                        perfis={[PERFIS.ADMIN, PERFIS.OPERADOR_FINANCEIRO]}
+                      />
+                    ),
+                    children: [
+                      { path: '/fornecedores', element: <FornecedoresPage /> },
+                      {
+                        path: '/fornecedores/novo',
+                        element: <FornecedorFormPage />,
+                      },
+                      {
+                        path: '/fornecedores/:id',
+                        element: <FornecedorFormPage />,
+                      },
+                      // Rota de apoio do FornecedorSelect: SOMENTE em desenvolvimento.
+                      ...(import.meta.env.DEV
+                        ? [
+                            {
+                              path: '/dev/fornecedor-select',
+                              element: <FornecedorSelectDevPage />,
                             },
                           ]
                         : []),
