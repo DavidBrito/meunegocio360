@@ -30,7 +30,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 01/12/2026 | 12. RF-FE-006 — menu de navegação e rodapé (frontend) | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificação manual no navegador pendente (seção 3.12) | PR #12 (empilhado no #11) |
 | 01/12/2026 | 13. RF-FE-004 — fornecedores (frontend) + extração do comum de clientes para `shared/cadastro` | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificada em Chrome headless (seção 3.13) | PR #13 |
 | 01/12/2026 | 14. Ajustes da barra: logo da navbar e rótulos do menu da conta | Logo branco sólido e nítido; menu da conta com "Usuário:", "Perfil:" e "Empresa:" (seção 3.12) | PR #14 |
-| 01/12/2026 | 15. RF-FE-005 — catálogo de produtos e serviços (frontend) + generalização de combobox, lista e filtros | Implementado e verificado em Chrome headless (seção 3.14) | branch `feat/rf-fe-005-catalogo` |
+| 01/12/2026 | 15. RF-FE-005 — catálogo de produtos e serviços (frontend) + generalização de combobox, lista e filtros | Implementado, revisado por agente sem contexto e verificado em Chrome headless (seção 3.14) | PR #15 |
 
 ---
 
