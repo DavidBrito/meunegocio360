@@ -1,5 +1,6 @@
 """Repositorios SQLAlchemy e Unit of Work (fronteira transacional, RNF-BE-04)."""
 
+from collections.abc import Collection
 from datetime import datetime
 from typing import Self
 from uuid import UUID
@@ -56,6 +57,14 @@ class SqlAlchemyUsuarioRepository:
 
     def get_by_id(self, usuario_id: UUID, *, for_update: bool = False) -> Usuario | None:
         return self._find(UsuarioModel.id == usuario_id, for_update=for_update)
+
+    def nomes_por_id(self, usuario_ids: Collection[UUID]) -> dict[UUID, str]:
+        if not usuario_ids:
+            return {}
+        statement = select(UsuarioModel.id, UsuarioModel.nome).where(
+            UsuarioModel.id.in_(usuario_ids)
+        )
+        return {linha[0]: linha[1] for linha in self._session.execute(statement)}
 
     def add(self, usuario: Usuario) -> None:
         self._session.add(

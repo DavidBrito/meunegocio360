@@ -15,6 +15,7 @@ from meunegocio360_core.catalogo.application.itens import (
     ListarItens,
     ObterItem,
 )
+from meunegocio360_core.catalogo.application.leitura import LeituraItens
 from meunegocio360_core.catalogo.application.vinculos import verificadores_registrados
 from meunegocio360_core.catalogo.infra.repositories import SqlAlchemyCatalogoUnitOfWork
 from meunegocio360_core.shared.clock import SystemClock
@@ -68,3 +69,8 @@ def get_alterar_situacao_item() -> AlterarSituacaoItem:
 def get_excluir_item() -> ExcluirItem:
     # Os verificadores sao lidos a cada chamada: quem registrar depois (vendas) tambem vale.
     return ExcluirItem(uow_factory, verificadores_registrados())
+
+
+def get_leitura_itens() -> LeituraItens:
+    """Porta de leitura exportada para as demais features (ex.: vendas)."""
+    return LeituraItens(uow_factory)

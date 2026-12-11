@@ -25,6 +25,8 @@ from meunegocio360_core.shared.health import router as health_router
 from meunegocio360_core.shared.logging import configure_logging
 from meunegocio360_core.shared.request_id import RequestIdMiddleware
 from meunegocio360_core.shared.security import AuthGateMiddleware, SecurityHeadersMiddleware
+from meunegocio360_core.venda.api.dependencies import registrar_vinculos as registrar_vinculos_venda
+from meunegocio360_core.venda.api.router import router as venda_router
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +112,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 ),
             },
             {
+                "name": "Vendas",
+                "description": (
+                    "Rascunho, confirmação (número sequencial, parcelas e contas a receber) e "
+                    "cancelamento de vendas da empresa ativa. `ADMIN` e `OPERADOR_COMERCIAL`; "
+                    "o financeiro recebe `403`. Total calculado só no servidor; valores em texto."
+                ),
+            },
+            {
                 "name": "Empresa",
                 "description": (
                     "Cadastro da empresa única ativa e seus parâmetros. Somente `ADMIN` escreve; "
@@ -131,6 +141,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(fornecedor_router)
     app.include_router(itens_router)
     app.include_router(categorias_router)
+    app.include_router(venda_router)
+    # Cliente e item com venda nao podem ser excluidos (RN-13): pontos de extensao das features.
+    registrar_vinculos_venda()
 
     # Ordem: o ultimo adicionado e o mais externo.
     app.add_middleware(

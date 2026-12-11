@@ -1,5 +1,6 @@
 """Portas do dominio do cliente (RNF-010)."""
 
+from collections.abc import Collection
 from typing import Protocol, Self
 from uuid import UUID
 
@@ -25,6 +26,14 @@ class ClienteRepository(Protocol):
     def get(
         self, empresa_id: UUID, cliente_id: UUID, *, for_update: bool = False
     ) -> Cliente | None: ...
+    def get_many(self, empresa_id: UUID, ids: Collection[UUID]) -> list[Cliente]:
+        """Clientes (ativos e inativos) da empresa entre `ids`; ids de outra empresa somem."""
+        ...
+
+    def ids_por_nome(self, empresa_id: UUID, texto: str) -> list[UUID]:
+        """Ids dos clientes cujo nome contem `texto` (sem distinguir acento e caixa)."""
+        ...
+
     def documento_exists(
         self, empresa_id: UUID, documento: str, *, excluding: UUID | None = None
     ) -> bool: ...

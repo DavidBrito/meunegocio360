@@ -6,6 +6,7 @@ from fastapi import Depends, Request
 
 from meunegocio360_core.auth.application.current_user import GetCurrentUserUseCase
 from meunegocio360_core.auth.application.dto import AuthConfig
+from meunegocio360_core.auth.application.leitura import LeituraUsuarios
 from meunegocio360_core.auth.application.login import LoginUseCase
 from meunegocio360_core.auth.application.logout import LogoutUseCase
 from meunegocio360_core.auth.application.refresh import RefreshUseCase
@@ -24,6 +25,11 @@ from meunegocio360_core.shared.security import AccessClaims
 
 def uow_factory() -> SqlAlchemyUnitOfWork:
     return SqlAlchemyUnitOfWork(get_session_factory())
+
+
+def get_leitura_usuarios() -> LeituraUsuarios:
+    """Porta de leitura exportada para as demais features (ex.: nomes no historico de vendas)."""
+    return LeituraUsuarios(uow_factory)
 
 
 @lru_cache
