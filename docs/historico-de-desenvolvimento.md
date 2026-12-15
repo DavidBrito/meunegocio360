@@ -32,6 +32,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 01/12/2026 | 14. Ajustes da barra: logo da navbar e rótulos do menu da conta | Logo branco sólido e nítido; menu da conta com "Usuário:", "Perfil:" e "Empresa:" (seção 3.12) | PR #14 |
 | 01/12/2026 | 15. RF-FE-005 — catálogo de produtos e serviços (frontend) + generalização de combobox, lista e filtros | Implementado, revisado por agente sem contexto e verificado em Chrome headless (seção 3.14) | PR #15 |
 | 15/12/2026 | 16. RF-BE-007 — registro de vendas (backend) | Implementado por subagente Sonnet após plano aprovado; bug de ordem de INSERT achado só com o app rodando; 42 verificações HTTP passam; revisão por agente sem contexto (seção 3.15) | PR #17 (aberto) |
+| 15/12/2026 | 17. RF-FE-007 — registro de vendas (frontend) | Implementado e revisado por agente sem contexto (1 importante e 15 menores, corrigidos); lint, formatação e build passam; **verificação manual no navegador pendente** (seção 3.16) | branch `feat/rf-fe-007-vendas` |
 
 ---
 
@@ -418,6 +419,21 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 
 **Resultado da verificação (script HTTP no app real, PostgreSQL 16):** 45 cenários passam (42 + datas, parcela mínima e rascunho preservado) (total e arredondamento, snapshot, 400/422, confirmação sem itens e com total zero, numeração concorrente, imutabilidade, cancelamento, filtros, `CUSTOMER_HAS_HISTORY`/`ITEM_HAS_HISTORY`, `VERSION_CONFLICT`, `403` do financeiro). Com a porta simulada: falha na geração deixa a venda em `RASCUNHO`, sem número e sem auditoria; conta paga recusa o cancelamento. `ruff check` e `ruff format --check` passam.
 
+### 3.16 RF-FE-007 — Registro de vendas (frontend)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-186 | **Aritmética monetária em `shared/lib/moeda.js`** (e não em `shared/lib/money.js`, nome do RF): quantidade em milésimos e preço em centavos com `BigInt`, total da linha `(q × p + 500) / 1000` (*half-up*), soma e conversões. Conferido: `2,5 × 89,90 = 224,75`; `1,5 × 0,05 = 0,08`; `0,1 × 0,2 = 0,02`. | Usuário (escolheu entre as opções do plano) | Novo `money.js` só com a aritmética. | O RF cita `money.js`: o desvio deve constar no PR. | Fácil |
+| D-187 | **Link `/contas-receber/:id` já exibido ao `ADMIN`**, como o RF manda, embora a rota só exista no RF-FE-008 (até lá cai em "Página não encontrada"). | Usuário | Sem link até o RF-FE-008. | Remover ou manter junto do RF-FE-008. | Fácil |
+| D-188 | **`SALE_INSTALLMENT_TOO_SMALL`** (existe no backend, D-184, e não no RF-FE-007) tem mensagem própria no modal de confirmação, que permanece aberto (RNF-FE-29). | Usuário | Deixar cair na mensagem genérica. | O RF deveria listar o código. | Fácil |
+| D-189 | **Campo de moeda extraído** do `ItemForm` para `shared/ui/MoedaInput` (como o RF prevê), sem mudar o comportamento do catálogo. `ListToolbar` só mostra "Situação" se receber `aoMudarSituacao`; `ConfirmModal` ganhou `rotuloCancelar`; `ComboboxBusca` ganhou `obrigatorio`; `features/clientes` exporta `useCliente` (nome do cliente do filtro `clienteId` da URL ao recarregar). | IA | Copiar o campo; guardar o nome do cliente na URL. | Mudanças em `shared/ui` afetam clientes, fornecedores e catálogo (só lint e build verificados). | Fácil |
+| D-190 | **Itens em grade de linhas** (uma linha por item, cartão no celular), e não em `<table>`: um só DOM para os campos do `useFieldArray`, sem registrar cada campo duas vezes (tabela no desktop mais cartões no celular). O total é derivado com `useWatch` (sem `useEffect` nem estado duplicado). | IA | `<table>` no desktop e cartões duplicados no celular. | O RF fala em "tabela editável". | Médio |
+| D-191 | **Rascunho gravado antes de confirmar:** "Confirmar venda" salva (POST ou PUT, só se há alterações) e abre o modal; em `/vendas/nova` o `id` e a `versao` ficam em estado local até a navegação. Os modais ficam **fora do `<Form>`**: eventos de portal borbulham na árvore do React e o `submit` do modal de parcelas salvaria o formulário. O `handleSubmit` é criado no clique, por causa de `react-hooks/refs`. | IA | Salvar só ao confirmar o modal. | Confirmar e desistir no modal deixa um rascunho gravado. | Médio |
+| D-192 | **Mensagem de sucesso por `location.state`**, limpa depois de lida (`useConsumirMensagem`) para o F5 não repeti-la. Erro de rede ou 5xx na confirmação mantém o modal aberto, com as parcelas escolhidas; só rede e *timeout* falam de conexão (RNF-FE-29). | IA (achado da revisão) | Deixar o `state` no histórico. | Ordem entre `setQueryData` e `navigate` não verificada (pendência 39). | Fácil |
+| D-193 | **Revisão por agente sem contexto** (24 arquivos): nenhum bloqueante; 1 importante (`<br />` dentro de `<dl>` na lista em cartões) e 15 menores, todos conferidos no código e corrigidos (títulos `h2`, `cliente` e `usuario` opcionais, `errors.itens.root`, "Recarregar dados" em `/vendas/nova`, spinner em "Confirmar venda", alvo "Abrir" sem `size="sm"`, rótulo "Cliente" obrigatório, etc.). Aceitos sem mudança: Enter grava o rascunho; digitar no seletor de cliente limpa o filtro. | Usuário (aprovou as correções) | — | A revisão linha a linha do autor (RNF-013) continua aberta. | — |
+
+**Verificação feita:** `npm run lint`, `npm run format:check` e `npm run build` passam; script em Node conferiu cálculo, payload (`"2.500"`, `"89.90"`, sem totais), validações de linha, vencimento anterior à venda e fuso (`2026-12-10T02:30Z` em São Paulo = 09/12 23:30). **Não verificada:** a tela no navegador contra o backend (lista, formulário, modais, perfis, 360 px, teclado) e axe/Lighthouse.
+
 ## 4. Uso da IA: acertos, erros e lições
 
 | Observação | Tipo | Registro |
@@ -493,6 +509,12 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 35. **Pool de conexões (`shared/db.py`):** sem `pool_size`/`max_overflow`/`pool_timeout` configurados (padrão 5 + 10, 30 s) e com N+1 de sessões nas portas de leitura (`obter_ativo` por item). Revisar com carga; considerar `obter_ativos` em lote no catálogo.
 36. **Detalhe da venda depois do commit:** `montar` lê usuários e contas depois de gravar; se falhar, o cliente recebe `500` com a operação já feita. Aceito por ora.
 37. **`q` da listagem de vendas** vira `cliente_id IN (...)` sem limite: com termo curto e muitos clientes, a lista fica grande.
+38. **Verificar o RF-FE-007 no navegador** contra o backend local: perfis (financeiro vê "Acesso negado"), os 20 cenários do RF, duplo clique, 409 em duas abas, `ITEM_INVALID` (inativar o item em outra aba), `SALE_HAS_PAID_RECEIVABLES` simulado no DevTools, teclado e 360 px. Também a mudança em `ListToolbar`, `ConfirmModal`, `ComboboxBusca` e `ItemForm` nas telas de clientes, fornecedores e catálogo (só lint e build verificados).
+39. **Ordem entre cache e `navigate` ao confirmar** (RF-FE-007): ao confirmar um rascunho de `/vendas/:id`, o `setQueryData` troca a tela para o detalhe antes do `navigate`; conferir se aparece "Venda nº N confirmada." e não "Rascunho salvo.". Idem: ao excluir, o `removeQueries` pode piscar "Venda não encontrada".
+40. **Rodar axe/Lighthouse** na lista, no formulário (com itens), no detalhe e nos modais de vendas (RF-FE-007; não medido), e testar com leitor de tela.
+41. **Link das contas a receber** no detalhe da venda aponta para `/contas-receber/:id` (RF-FE-008); até lá cai em "Página não encontrada" para o `ADMIN` (D-187). Contas reais só aparecem com o RF-BE-008.
+42. **`npm audit` no frontend** (RNF-026, pré-existente, fora do escopo do RF-FE-007): `cross-spawn` 7.0.0–7.1.0 (crítica, injeção de comando só no Windows) e `minimatch` (baixa), ambos transitivos de ferramentas de desenvolvimento; o resultado é o mesmo sem as mudanças deste RF. Decidir `npm audit fix` em um PR de dependências.
+43. **Rascunho gravado ao abrir o modal de confirmação** (D-191): desistir no modal deixa o rascunho salvo; avaliar se a lista deve sinalizar ou se basta.
 
 ### 5.1 Resolvidas
 
