@@ -11,6 +11,7 @@ export default function ConfirmModal({
   titulo,
   children,
   rotuloConfirmar = 'Confirmar',
+  rotuloCancelar = 'Cancelar',
   carregando = false,
   erro = null,
   acaoAlternativa = null,
@@ -38,7 +39,7 @@ export default function ConfirmModal({
           onClick={aoCancelar}
           disabled={carregando}
         >
-          Cancelar
+          {rotuloCancelar}
         </Button>
         {acaoAlternativa && (
           <Button
