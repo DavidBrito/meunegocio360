@@ -28,6 +28,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 01/12/2026 | 10. RF-BE-005 — catálogo de produtos, serviços e categorias (backend) | Implementado, revisado e verificado por script HTTP (seção 3.11) | PR #11 |
 | 01/12/2026 | 11. Requisitos do professor: RF-FE-006 (menu e rodapé) incorporado à documentação | `RF-FE-006.md` copiado, índices e adendo do RF-FE-002 atualizados (seção 3.12) | commit `7400389` do professor |
 | 01/12/2026 | 12. RF-FE-006 — menu de navegação e rodapé (frontend) | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificação manual no navegador pendente (seção 3.12) | PR #12 (empilhado no #11) |
+| 15/12/2026 | 13. RF-BE-007 — registro de vendas (backend) | Implementado por subagente Sonnet após plano aprovado; bug de ordem de INSERT achado só com o app rodando; 42 verificações HTTP passam; revisão por agente sem contexto (seção 3.13) | branch `feat/rf-be-007-vendas` (PR pendente) |
 
 ---
 
@@ -129,6 +130,19 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > sim, monte o plano do RF-FE-006 /plan @docs/requisitos/frontend/RF-FE-006.md. Como engenheiro de software sênior. Implemente as especificações gerais do projeto e específicas da funcionalidade e os requisitos não funcionais relacionados. Explique as modificações aplicadas com referência à documentação de requisito, liste 3 testes manuais a serem realizados no navegador que atendam os critérios de aceitação especificados.
 
 *(Resposta do autor à pergunta do plano: manter o padrão atual de `<title>`. A IA comparou o commit `7400389` com a documentação do fork, aplicou só o que mudou (os arquivos do fork têm adaptações) e apontou os conflitos com o adendo do RF-FE-002 antes de alterá-lo.)*
+
+### P16 — Implementar o RF-BE-007 (modo `/plan`)
+> @docs/requisitos/GERAIS.md @docs/requisitos/backend/RNF-BE.md @docs/requisitos/backend/RF-BE-007.md
+>
+> Atue como desenvolvedor de software sênior.
+>
+> Implemente o requisito RF-BE-007, considerando as especificações gerais do projeto, os requisitos não funcionais do backend e as específicas dessa funcionalidade, de modo que atenda aos critérios de aceitação especificados. Siga os ADRs do fork (Python/FastAPI + PostgreSQL) onde o texto citar tecnologia Java.
+>
+> Antes de planejar, leia o RF-BE-003 e o RF-BE-005 (dependências diretas) e o código existente de `cliente` e `catalogo`, e reaproveite o que já está em `shared` em vez de duplicar. Aponte conflitos entre o requisito e o código existente em vez de presumir.
+>
+> Entregue: o plano em passos pequenos, as perguntas de ambiguidade, e, ao final, a explicação das modificações com referência ao requisito e a lista de 3 testes manuais no Swagger que cubram os critérios de aceitação. Diga o que não foi verificado.
+
+*(Respostas do autor às perguntas do plano: commitar os docs F07–F11 e criar a branch do RF a partir deles; portas de leitura mínimas nas outras features; a porta de contas recebe a transação da venda; `registro_auditoria` e `contador_numeracao` em `shared`. Depois: "aprovado, usa o sonnet medium pra codar"; a aula acabou e o agente foi parado (WIP commitado); "continue o desenvolvimento baseado no progresso salvo"; "foca em revisar o plano e o que já foi feito"; "segue com o histórico e a revisão linha a linha".)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -337,6 +351,23 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 
 ---
 
+### 3.13 RF-BE-007 — Registro de vendas (backend)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-150 | **Portas de leitura mínimas e aditivas** em `cliente`, `catalogo`, `empresa` e `auth` (`leitura.py`, exportadas no `__init__`) para a venda ler cliente ativo, snapshot do item, fuso da empresa e nome do usuário, sem tocar nas tabelas de outra feature (RNF-BE-05). | Usuário (escolheu entre as opções do plano) | O RF só prevê a extensão dos *vínculos*; esta leitura não estava prevista. Alternativa rejeitada: JOIN direto nas tabelas. | Cada feature agora tem uma API pública de leitura: manter pequena. | Sim |
+| D-151 | **`ContasReceberDaVenda` recebe a `Transacao` da venda** (Protocol opaco no domínio; a infra passa a `Session` do UoW). Confirmação e cancelamento são atômicos com as contas (RN-07, RN-10). | Usuário | Sessões separadas com compensação: não garante atomicidade. | O RF-BE-008 precisa saber o tipo concreto da transação (`Session`). | Sim |
+| D-152 | **`registro_auditoria` e `contador_numeracao` em `shared`** (migration `0008`, com *trigger* que recusa `UPDATE` e `DELETE`); venda e demais RF financeiros reutilizam. | Usuário | Dentro de `venda`: inverteria a dependência dos RF-BE-008 a 010. | O trigger foi confirmado no banco (UPDATE e DELETE recusados). | Sim |
+| D-153 | **Implementação delegada a subagente Sonnet (esforço médio)** a pedido do autor, depois do plano aprovado. A 1ª tentativa não fez nada: o modo de plano ainda estava ativo e bloqueou as edições; relançada após sair dele. | Usuário | — | Código escrito por agente sem revisão: a verificação HTTP e a revisão linha a linha são obrigatórias (RNF-013). | — |
+| D-154 | **Verificadores de vínculo e contas registrados de forma idempotente** (`if x not in lista`), o que resolve a duplicidade em chamadas repetidas de `create_app` (parte da pendência 16). | IA, a confirmar | Manter a lista global sem proteção. | A pendência dos verificadores remotos (timeout/lock) continua aberta. | Sim |
+| D-155 | **`q` da listagem:** numérico casa `numero` (igual) OU nome do cliente (contém, via porta de `cliente`); não numérico só o nome. | IA, a confirmar | O RF diz "número (igual) ou nome": não define o que fazer com `q` numérico. | Um nome só com dígitos também casa. | Sim |
+| D-156 | **Vencimentos das parcelas calculados a partir da parcela anterior** (leitura literal do RF): base 31/01 gera 31/01, 28/02 e 28/03. O esperado por muitos seria 31/03. | IA, a confirmar | Somar `n` meses à data base. | Ambiguidade do RF-BE-007 (RN-08); decidir. | Sim |
+| D-157 | **Sem `COMPANY_NOT_ACTIVE` exercitado e sem contas reais:** o primeiro usa a mesma dependência já verificada em outros RF; as contas dependem do RF-BE-008 e foram verificadas só com implementação simulada (fora do repositório). | IA | — | Repetir com o RF-BE-008. | — |
+| D-158 | **Revisão por 2 agentes sem contexto** (22 + 19 arquivos): nenhum bloqueante; 3 achados importantes e vários menores, todos conferidos no código. Corrigidos: datas fora de 2000-01-01..2100-12-31 viram `400` (antes `primeiroVencimento` `9999-06-01` estourava o ano 10000 e dava `500`); total pequeno demais para as parcelas devolve `422 SALE_INSTALLMENT_TOO_SMALL` (antes saíam parcelas de `0.00`); `Atualizar` e `Confirmar` chamam as portas das outras features **antes** de abrir a transação com lock (cada porta abre outra conexão: 2 conexões por requisição esgotariam o pool padrão sob carga); o `flush` do `add` traduz `IntegrityError`. | Usuário (aprovou as 3 correções) | O `code` `SALE_INSTALLMENT_TOO_SMALL` e os limites de data não estão no RF-BE-007. | Limites de data e `code` novo são escolhas desta implementação: alinhar o RF. A validação fora do lock tem janela curta (cliente inativado entre a leitura e a gravação). | Sim |
+| D-159 | **Tabela `sim_conta`** (sobra de simulação de contas a receber de uma sessão anterior, sem migration) removida do banco de dev a pedido do autor. | Usuário | — | — | — |
+
+**Resultado da verificação (script HTTP no app real, PostgreSQL 16):** 45 cenários passam (42 + datas, parcela mínima e rascunho preservado) (total e arredondamento, snapshot, 400/422, confirmação sem itens e com total zero, numeração concorrente, imutabilidade, cancelamento, filtros, `CUSTOMER_HAS_HISTORY`/`ITEM_HAS_HISTORY`, `VERSION_CONFLICT`, `403` do financeiro). Com a porta simulada: falha na geração deixa a venda em `RASCUNHO`, sem número e sem auditoria; conta paga recusa o cancelamento. `ruff check` e `ruff format --check` passam.
+
 ## 4. Uso da IA: acertos, erros e lições
 
 | Observação | Tipo | Registro |
@@ -367,6 +398,9 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | Divergência de fluxo: o README manda *squash* e `main` protegida; o autor optou por merge commit e branches mantidas. | Decisão consciente | D-010, D-011. |
 
 ---
+| O subagente escreveu `venda` sem relationship e inseriu `item_venda` antes de `venda`: `ruff` e migrations passaram, mas a criação do rascunho respondia `500`. Só apareceu com o app rodando. | Erro da IA | Corrigido com `flush` após a venda (D-153). Lição: estilo e migrations não provam funcionamento; rodar o fluxo real antes de aceitar. |
+| A revisão por agentes sem contexto achou 2 bugs que o script HTTP não cobria (`500` por data no ano 10000 e parcelas de `0.00`) e 1 risco de produção (2 conexões por requisição): estão em casos de borda e carga, não nos critérios de aceite. | Acerto do processo | Corrigidos em D-158. Lição: os cenários do RF não bastam; pedir também limites e carga. |
+| A 1ª delegação ao subagente não fez nada porque o modo de plano ainda estava ativo; o relatório dele dizia isso, mas um resumo de agente pode soar como entrega. | Processo | Conferir o resultado do agente (arquivos e commits) antes de afirmar progresso. |
 
 ## 5. Pendências e pontos em aberto
 
@@ -394,6 +428,15 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 22. **Rodar axe/Lighthouse** e testar com leitor de tela a barra e o rodapé novos (RF-FE-006; não medido).
 
 23. **Telas de erro de conexão** (`EmpresaProvider` e `SessionRestoreError`) seguem com `min-vh-100` próprio e sem rodapé: o RF-FE-006 cita "páginas de erro" entre as que têm rodapé, mas também diz que as transitórias não têm; decidir se são transitórias (RF-FE-006).
+
+24. **Contas a receber de verdade (RF-BE-007):** a confirmação e o cancelamento só foram exercitados com uma implementação simulada de `ContasReceberDaVenda`; verificar de ponta a ponta no RF-BE-008. Também exercitar `CUSTOMER_HAS_HISTORY`/`ITEM_HAS_HISTORY` com contas (a venda já os exercita, itens 13 e 19 do histórico).
+25. **Vencimento das parcelas em fim de mês (D-156):** decidir se somar a partir da data base (31/01, 28/02, 31/03) ou da parcela anterior (31/01, 28/02, 28/03), e alinhar o texto do RF-BE-007 (RN-08).
+26. **`COMPANY_NOT_ACTIVE` na venda** não foi exercitado nesta sessão (RF-BE-007): repetir na verificação manual no Swagger.
+27. **Verificador de vínculo e vendas criadas em paralelo (cliente/catálogo, código anterior ao RF-BE-007):** o `existe_vinculo` lê em sessão separada; uma venda criada ao mesmo tempo pode passar na verificação e o `DELETE` falhar na FK com erro cru. Traduzir a `IntegrityError` do `delete` para `*_HAS_HISTORY`.
+29. **Pool de conexões (`shared/db.py`):** sem `pool_size`/`max_overflow`/`pool_timeout` configurados (padrão 5 + 10, 30 s) e com N+1 de sessões nas portas de leitura (`obter_ativo` por item). Revisar com carga; considerar `obter_ativos` em lote no catálogo.
+30. **Detalhe da venda depois do commit:** `montar` lê usuários e contas depois de gravar; se falhar, o cliente recebe `500` com a operação já feita. Aceito por ora.
+31. **`q` da listagem de vendas** vira `cliente_id IN (...)` sem limite: com termo curto e muitos clientes, a lista fica grande.
+28. **Verificação manual dos 3 testes no Swagger** (RF-BE-007) ainda não feita pelo autor; só o script HTTP foi rodado.
 
 ### 5.1 Resolvidas
 
