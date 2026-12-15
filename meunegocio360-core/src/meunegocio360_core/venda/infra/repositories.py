@@ -190,6 +190,8 @@ class SqlAlchemyVendaRepository:
                 atualizado_em=venda.atualizado_em,
             )
         )
+        # Sem `relationship`, o ORM nao ordena os INSERTs: a venda vai antes dos itens (FK).
+        self._session.flush()
         self._session.add_all(_novos_itens(venda))
 
     def save(self, venda: Venda) -> None:
