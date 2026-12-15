@@ -50,17 +50,18 @@ def dividir_em_parcelas(
 ) -> list[Parcela]:
     """`total / quantidade` truncado em centavos; a ULTIMA parcela absorve a diferenca.
 
-    Cada vencimento e o mesmo dia do mes seguinte ao da parcela anterior (RN-08).
+    Cada vencimento e o do primeiro somado de `n - 1` meses, mantendo o dia do primeiro (ou o
+    ultimo dia do mes, quando nao existir): 31/01 -> 28/02 -> 31/03 (RN-08).
     """
     if total < CENTAVO * quantidade:  # alguma parcela sairia com 0.00 (conta exige valor > 0)
         raise SaleInstallmentTooSmallError
     base = (total / quantidade).quantize(CENTAVO, rounding=ROUND_DOWN)
     parcelas: list[Parcela] = []
-    vencimento = primeiro_vencimento
     acumulado = Decimal("0.00")
     for numero in range(1, quantidade + 1):
-        if numero > 1:
-            vencimento = somar_mes(vencimento)
+        vencimento = (
+            somar_mes(primeiro_vencimento, numero - 1) if numero > 1 else primeiro_vencimento
+        )
         valor = base if numero < quantidade else total - acumulado
         acumulado += valor
         parcelas.append(Parcela(numero=numero, valor=valor, vencimento=vencimento))
