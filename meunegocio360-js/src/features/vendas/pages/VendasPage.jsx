@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Alert from 'react-bootstrap/Alert'
 import Button from 'react-bootstrap/Button'
 import Col from 'react-bootstrap/Col'
@@ -9,7 +10,7 @@ import ListToolbar from '../../../shared/ui/ListToolbar.jsx'
 import { AcessoNegadoPage } from '../../auth'
 import { ClienteSelect, useCliente } from '../../clientes'
 import VendasLista from '../components/VendasLista.jsx'
-import { useVendas } from '../hooks.js'
+import { useConsumirMensagem, useVendas } from '../hooks.js'
 import { ROTULOS_STATUS } from '../mensagens.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -29,6 +30,8 @@ const EXTRAS = {
  */
 export default function VendasPage() {
   const location = useLocation()
+  const [mensagem] = useState(location.state?.mensagem) // lida uma vez; o estado é limpo abaixo
+  useConsumirMensagem(mensagem)
   const { filtros, atualizar, limpar } = useUrlFilters({ extras: EXTRAS })
   const consulta = useVendas({
     q: filtros.q,
@@ -55,7 +58,6 @@ export default function VendasPage() {
     filtros.clienteId !== '' ||
     filtros.de !== '' ||
     filtros.ate !== ''
-  const mensagem = location.state?.mensagem
 
   return (
     <>

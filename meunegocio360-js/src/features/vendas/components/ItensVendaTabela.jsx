@@ -213,8 +213,10 @@ export default function ItensVendaTabela({ control, errors }) {
       >
         Total da venda: {formatarBRL(centavosParaDecimal(totais.total))}
       </div>
-      {errors?.itens?.message && (
-        <div className="invalid-feedback d-block">{errors.itens.message}</div>
+      {(errors?.itens?.root?.message ?? errors?.itens?.message) && (
+        <div className="invalid-feedback d-block">
+          {errors.itens.root?.message ?? errors.itens.message}
+        </div>
       )}
     </fieldset>
   )

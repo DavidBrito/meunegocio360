@@ -6,8 +6,8 @@ import { useDebouncedValue } from '../lib/useDebouncedValue.js'
 
 /**
  * Barra da listagem: busca com *debounce* de 400 ms e filtro de situação (mais `children`, filtros
- * extras da tela). Sem `aoMudarSituacao`, o filtro de situação não aparece (vendas filtram por status). O valor da busca na
- * URL é a fonte da verdade: ao mudar de fora (ex.: "Limpar filtros"), o campo acompanha.
+ * extras da tela). Sem `aoMudarSituacao`, o filtro de situação não aparece (vendas filtram por
+ * status). O valor da busca na URL é a fonte da verdade: ao mudar de fora (ex.: "Limpar filtros"), o campo acompanha.
  */
 export default function ListToolbar({
   q,

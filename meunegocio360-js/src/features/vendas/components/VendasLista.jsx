@@ -7,6 +7,7 @@ import { formatarData } from '../datas.js'
 import { STATUS_VENDA } from '../mensagens.js'
 import VendaStatusBadge from './VendaStatusBadge.jsx'
 
+const nomeDoCliente = (venda) => venda.cliente?.nome ?? '—'
 const numeroDe = (venda) => venda.numero ?? '—'
 const cancelada = (venda) => venda.status === STATUS_VENDA.CANCELADA
 // Cancelada: valor riscado, mas o selo com o texto "Cancelada" continua (RNF-060).
@@ -40,7 +41,7 @@ export default function VendasLista({ vendas }) {
               <tr key={venda.id}>
                 <th scope="row">{numeroDe(venda)}</th>
                 <td>{formatarData(venda.dataVenda)}</td>
-                <td className="text-break">{venda.cliente.nome}</td>
+                <td className="text-break">{nomeDoCliente(venda)}</td>
                 <td className={`text-end text-nowrap ${classeTotal(venda)}`}>
                   {formatarBRL(venda.total)}
                 </td>
@@ -52,8 +53,7 @@ export default function VendasLista({ vendas }) {
                     as={Link}
                     to={`/vendas/${venda.id}`}
                     variant="outline-dark"
-                    size="sm"
-                    aria-label={`Abrir venda ${venda.numero ? `nº ${venda.numero}` : 'em rascunho'} de ${venda.cliente.nome}`}
+                    aria-label={`Abrir venda ${venda.numero ? `nº ${venda.numero}` : 'em rascunho'} de ${nomeDoCliente(venda)}`}
                   >
                     Abrir
                   </Button>
@@ -70,32 +70,29 @@ export default function VendasLista({ vendas }) {
             <Card>
               <Card.Body>
                 <div className="d-flex justify-content-between align-items-start gap-2">
-                  <h3 className="h6 mb-1 text-break">{venda.cliente.nome}</h3>
+                  <h2 className="h6 mb-1 text-break">{nomeDoCliente(venda)}</h2>
                   <VendaStatusBadge status={venda.status} />
                 </div>
                 <dl className="mb-3 small">
-                  <dt className="d-inline fw-normal text-body-secondary">
-                    Nº:{' '}
-                  </dt>
-                  <dd className="d-inline">{numeroDe(venda)}</dd>
-                  <br />
-                  <dt className="d-inline fw-normal text-body-secondary">
-                    Data:{' '}
-                  </dt>
-                  <dd className="d-inline">{formatarData(venda.dataVenda)}</dd>
-                  <br />
-                  <dt className="d-inline fw-normal text-body-secondary">
-                    Total:{' '}
-                  </dt>
-                  <dd className={`d-inline ${classeTotal(venda)}`}>
-                    {formatarBRL(venda.total)}
-                  </dd>
+                  <div className="d-flex gap-1">
+                    <dt className="fw-normal text-body-secondary">Nº:</dt>
+                    <dd className="mb-0">{numeroDe(venda)}</dd>
+                  </div>
+                  <div className="d-flex gap-1">
+                    <dt className="fw-normal text-body-secondary">Data:</dt>
+                    <dd className="mb-0">{formatarData(venda.dataVenda)}</dd>
+                  </div>
+                  <div className="d-flex gap-1">
+                    <dt className="fw-normal text-body-secondary">Total:</dt>
+                    <dd className={`mb-0 ${classeTotal(venda)}`}>
+                      {formatarBRL(venda.total)}
+                    </dd>
+                  </div>
                 </dl>
                 <Button
                   as={Link}
                   to={`/vendas/${venda.id}`}
                   variant="outline-dark"
-                  size="sm"
                 >
                   Abrir
                 </Button>

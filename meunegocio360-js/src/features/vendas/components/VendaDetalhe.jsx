@@ -11,27 +11,30 @@ import { PERFIS } from '../../../shared/lib/perfis.js'
 import { useAuth } from '../../auth'
 import { useEmpresa } from '../../empresa'
 import { formatarData, formatarDataHora, formatarDiaNoFuso } from '../datas.js'
-import { useCancelarVenda } from '../hooks.js'
+import { useCancelarVenda, useConsumirMensagem } from '../hooks.js'
 import {
   MSG_CONFLITO,
   MSG_CONTA_PAGA,
   MSG_MUDOU_DE_SITUACAO,
-  MSG_REDE,
+  MSG_EMPRESA,
+  mensagemDeFalha,
+  MENSAGENS_ALERTA,
   STATUS_VENDA,
 } from '../mensagens.js'
 import CancelarVendaModal from './CancelarVendaModal.jsx'
 import VendaStatusBadge from './VendaStatusBadge.jsx'
 
 const ROTULO_TIPO = { PRODUTO: 'Produto', SERVICO: 'Serviço' }
+const nomeDe = (registro) => registro.usuario ?? 'usuário removido'
 const VAZIO = <span className="text-body-secondary">—</span>
 
 function textoDoHistorico(registro, fuso) {
   const quando = formatarDataHora(registro.ocorridoEm, fuso)
   if (registro.acao === 'VENDA_CONFIRMADA')
-    return `Confirmada por ${registro.usuario} em ${quando}`
+    return `Confirmada por ${nomeDe(registro)} em ${quando}`
   if (registro.acao === 'VENDA_CANCELADA')
-    return `Cancelada por ${registro.usuario} em ${quando}${registro.detalhe ? `: ${registro.detalhe}` : ''}`
-  return `${registro.usuario} em ${quando}`
+    return `Cancelada por ${nomeDe(registro)} em ${quando}${registro.detalhe ? `: ${registro.detalhe}` : ''}`
+  return `${nomeDe(registro)} em ${quando}`
 }
 
 /**
@@ -50,6 +53,7 @@ export default function VendaDetalhe({
   const fuso = empresa.fusoHorario
   const cancelar = useCancelarVenda()
   const [aviso, setAviso] = useState(mensagemInicial)
+  useConsumirMensagem(mensagemInicial)
   const [modalAberto, setModalAberto] = useState(false)
   const [erro, setErro] = useState(null) // { texto, recarregar }
 
@@ -71,7 +75,11 @@ export default function VendaDetalhe({
         return setErro({ texto: MSG_CONFLITO, recarregar: true })
       if (falha.code === 'SALE_INVALID_STATUS')
         return setErro({ texto: MSG_MUDOU_DE_SITUACAO, recarregar: true })
-      setErro({ texto: MSG_REDE })
+      if (falha.code === 'COMPANY_NOT_ACTIVE')
+        return setErro({ texto: MSG_EMPRESA })
+      if (MENSAGENS_ALERTA[falha.code])
+        return setErro({ texto: MENSAGENS_ALERTA[falha.code] })
+      setErro({ texto: mensagemDeFalha(falha) })
     }
   }
 
@@ -123,9 +131,11 @@ export default function VendaDetalhe({
           <dl className="row mb-0">
             <dt className="col-sm-3">Cliente</dt>
             <dd className="col-sm-9">
-              {venda.cliente.nome}
+              {venda.cliente?.nome ?? '—'}
               <div className="small text-body-secondary">
-                {formatarDocumento(venda.cliente.documento)}
+                {venda.cliente
+                  ? formatarDocumento(venda.cliente.documento)
+                  : ''}
               </div>
             </dd>
             <dt className="col-sm-3">Data da venda</dt>

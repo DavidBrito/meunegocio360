@@ -118,11 +118,13 @@ export const linhaDoCatalogo = (item) => ({
 
 /** Venda da API -> valores do formulário ("2.500" vira "2,5"; "89.90" vira "89,90"). */
 export const deVenda = (venda) => ({
-  cliente: {
-    id: venda.cliente.id,
-    nome: venda.cliente.nome,
-    documento: venda.cliente.documento,
-  },
+  cliente: venda.cliente
+    ? {
+        id: venda.cliente.id,
+        nome: venda.cliente.nome,
+        documento: venda.cliente.documento,
+      }
+    : null,
   dataVenda: venda.dataVenda,
   observacao: venda.observacao ?? '',
   itens: venda.itens.map((item) => ({

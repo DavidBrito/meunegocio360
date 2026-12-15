@@ -11,7 +11,13 @@ import ErrorAlert from '../../../shared/ui/ErrorAlert.jsx'
 import { ClienteSelect } from '../../clientes'
 import { useEmpresa } from '../../empresa'
 import { hojeNoFuso } from '../datas.js'
-import { useConfirmarVenda, useExcluirVenda, useSalvarVenda } from '../hooks.js'
+import {
+  useConfirmarVenda,
+  useConsumirMensagem,
+  useExcluirVenda,
+  useSalvarVenda,
+} from '../hooks.js'
+import { vendasApi } from '../api/vendasApi.js'
 import {
   MENSAGENS_ALERTA,
   MSG_CLIENTE_INVALIDO,
@@ -21,7 +27,7 @@ import {
   MSG_ITEM_INVALIDO,
   MSG_MUDOU_DE_SITUACAO,
   MSG_PARCELA_PEQUENA,
-  MSG_REDE,
+  mensagemDeFalha,
   MSG_SEM_ITENS,
   STATUS_VENDA,
 } from '../mensagens.js'
@@ -34,6 +40,15 @@ import {
 } from '../schemas.js'
 import ConfirmarVendaModal from './ConfirmarVendaModal.jsx'
 import ItensVendaTabela from './ItensVendaTabela.jsx'
+
+const CODIGOS_QUE_FECHAM_O_MODAL = new Set([
+  'CUSTOMER_INVALID',
+  'ITEM_INVALID',
+  'SALE_INVALID_STATUS',
+  'VERSION_CONFLICT',
+  'COMPANY_NOT_ACTIVE',
+  ...Object.keys(MENSAGENS_ALERTA),
+])
 
 const focar = (id) => document.getElementById(id)?.focus()
 
@@ -76,9 +91,11 @@ export default function VendaForm({
     venda ? { id: venda.id, versao: venda.versao } : null,
   )
   const [aviso, setAviso] = useState(mensagemInicial)
+  useConsumirMensagem(mensagemInicial)
   const [erro, setErro] = useState(null) // { tipo, texto }
   const [modal, setModal] = useState(null) // 'confirmar' | 'excluir' | 'descartar'
   const [erroModal, setErroModal] = useState('')
+  const [origem, setOrigem] = useState('salvar') // qual botão disparou o salvamento
   const enviando = useRef(false) // impede envio duplicado antes do próximo render
   const liberado = useRef(false) // saída já decidida: não pedir confirmação de novo
 
@@ -142,6 +159,9 @@ export default function VendaForm({
       return setErroModal(MSG_PARCELA_PEQUENA)
     if (noModal && code === 'VALIDATION_ERROR')
       return setErroModal('Revise as parcelas e o primeiro vencimento.')
+    // Falha sem `code` de negócio (rede, 5xx): o modal fica aberto, com as parcelas escolhidas.
+    if (noModal && !CODIGOS_QUE_FECHAM_O_MODAL.has(code))
+      return setErroModal(mensagemDeFalha(falha))
     setModal(null)
 
     if (code === 'VALIDATION_ERROR') {
@@ -178,7 +198,7 @@ export default function VendaForm({
       return setErro({ tipo: 'empresa', texto: MSG_EMPRESA })
     if (MENSAGENS_ALERTA[code])
       return setErro({ tipo: 'alerta', texto: MENSAGENS_ALERTA[code] })
-    return setErro({ tipo: 'rede', texto: MSG_REDE })
+    return setErro({ tipo: 'falha', texto: mensagemDeFalha(falha) })
   }
 
   // Foco no primeiro campo inválido: o seletor de cliente não repassa `ref` ao RHF.
@@ -228,10 +248,13 @@ export default function VendaForm({
   // Os `handleSubmit` são criados no clique (não na renderização): a guarda usa uma ref.
   function aoSalvar(evento) {
     evento.preventDefault()
+    setOrigem('salvar')
     return protegido(handleSubmit(salvarRascunho, aoInvalido))
   }
-  const aoConfirmar = () =>
-    protegido(handleSubmit(abrirConfirmacao, aoInvalido))
+  const aoConfirmar = () => {
+    setOrigem('confirmar')
+    return protegido(handleSubmit(abrirConfirmacao, aoInvalido))
+  }
 
   async function confirmarVenda({ parcelas, primeiroVencimento }) {
     setErroModal('')
@@ -261,7 +284,9 @@ export default function VendaForm({
   }
 
   async function recarregar() {
-    const dados = await aoRecarregar?.()
+    const dados = aoRecarregar
+      ? await aoRecarregar()
+      : registro && (await vendasApi.obter(registro.id)) // /vendas/nova depois do 1º salvamento
     if (dados?.status === STATUS_VENDA.RASCUNHO) {
       reset(deVenda(dados))
       setRegistro({ id: dados.id, versao: dados.versao })
@@ -330,7 +355,8 @@ export default function VendaForm({
             <div className="mb-3">
               <ClienteSelect
                 id="venda-cliente"
-                label="Cliente *"
+                label="Cliente"
+                obrigatorio
                 value={value}
                 onChange={onChange}
                 invalid={Boolean(errors.cliente)}
@@ -377,7 +403,7 @@ export default function VendaForm({
 
         <div className="d-flex flex-wrap gap-2">
           <Button type="submit" variant="primary" disabled={ocupado}>
-            {salvar.isPending && !modal ? (
+            {salvar.isPending && origem === 'salvar' ? (
               <>
                 <Spinner
                   as="span"
@@ -393,7 +419,20 @@ export default function VendaForm({
             )}
           </Button>
           <Button variant="success" onClick={aoConfirmar} disabled={ocupado}>
-            Confirmar venda
+            {salvar.isPending && origem === 'confirmar' ? (
+              <>
+                <Spinner
+                  as="span"
+                  animation="border"
+                  size="sm"
+                  aria-hidden="true"
+                  className="me-2"
+                />
+                Salvando…
+              </>
+            ) : (
+              'Confirmar venda'
+            )}
           </Button>
           {comRegistro && (
             <Button

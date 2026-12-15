@@ -39,5 +39,13 @@ export const MSG_EMPRESA =
   'Não há empresa ativa. Cadastre ou ative a empresa para registrar vendas.'
 export const MSG_REDE =
   'Não foi possível concluir agora. Verifique sua conexão e tente novamente. O que você digitou foi mantido.'
+export const MSG_FALHA =
+  'Não foi possível concluir a operação agora. Tente novamente em instantes. O que você digitou foi mantido.'
 export const MSG_GENERICA =
   'Não foi possível salvar a venda. Revise os campos e tente novamente.'
+
+/** Falha de rede ou *timeout* (sem resposta do servidor): a única que fala de conexão. */
+export const ehFalhaDeRede = (falha) =>
+  falha.code === 'NETWORK_ERROR' || falha.code === 'TIMEOUT'
+export const mensagemDeFalha = (falha) =>
+  ehFalhaDeRede(falha) ? MSG_REDE : MSG_FALHA
