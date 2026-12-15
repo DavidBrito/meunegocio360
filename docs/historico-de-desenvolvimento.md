@@ -31,7 +31,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 01/12/2026 | 13. RF-FE-004 — fornecedores (frontend) + extração do comum de clientes para `shared/cadastro` | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificada em Chrome headless (seção 3.13) | PR #13 |
 | 01/12/2026 | 14. Ajustes da barra: logo da navbar e rótulos do menu da conta | Logo branco sólido e nítido; menu da conta com "Usuário:", "Perfil:" e "Empresa:" (seção 3.12) | PR #14 |
 | 01/12/2026 | 15. RF-FE-005 — catálogo de produtos e serviços (frontend) + generalização de combobox, lista e filtros | Implementado, revisado por agente sem contexto e verificado em Chrome headless (seção 3.14) | PR #15 |
-| 15/12/2026 | 16. RF-BE-007 — registro de vendas (backend) | Implementado por subagente Sonnet após plano aprovado; bug de ordem de INSERT achado só com o app rodando; 42 verificações HTTP passam; revisão por agente sem contexto (seção 3.15) | branch `feat/rf-be-007-vendas` (PR pendente) |
+| 15/12/2026 | 16. RF-BE-007 — registro de vendas (backend) | Implementado por subagente Sonnet após plano aprovado; bug de ordem de INSERT achado só com o app rodando; 42 verificações HTTP passam; revisão por agente sem contexto (seção 3.15) | PR #17 (aberto) |
 
 ---
 
