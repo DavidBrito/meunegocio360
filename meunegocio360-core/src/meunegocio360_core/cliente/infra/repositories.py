@@ -1,5 +1,6 @@
 """Repositorio e Unit of Work do cliente. Toda consulta filtra por `empresa_id` (RNF-096)."""
 
+from collections.abc import Collection
 from typing import Self
 from uuid import UUID
 
@@ -14,7 +15,11 @@ from meunegocio360_core.cliente.domain.errors import (
 )
 from meunegocio360_core.cliente.domain.models import Cliente
 from meunegocio360_core.cliente.infra.models import ClienteModel
-from meunegocio360_core.shared.busca import filtro_nome_ou_documento, filtro_situacao
+from meunegocio360_core.shared.busca import (
+    contem_sem_acento,
+    filtro_nome_ou_documento,
+    filtro_situacao,
+)
 from meunegocio360_core.shared.pessoa import SituacaoFiltro, TipoPessoa
 
 # Restricoes do banco -> erro de negocio (RNF-BE-15: nunca um 500 generico).
@@ -60,6 +65,20 @@ class SqlAlchemyClienteRepository:
             statement = statement.with_for_update().execution_options(populate_existing=True)
         model = self._session.scalar(statement)
         return _to_domain(model) if model else None
+
+    def get_many(self, empresa_id: UUID, ids: Collection[UUID]) -> list[Cliente]:
+        if not ids:
+            return []
+        statement = select(ClienteModel).where(
+            ClienteModel.empresa_id == empresa_id, ClienteModel.id.in_(ids)
+        )
+        return [_to_domain(m) for m in self._session.scalars(statement)]
+
+    def ids_por_nome(self, empresa_id: UUID, texto: str) -> list[UUID]:
+        statement = select(ClienteModel.id).where(
+            ClienteModel.empresa_id == empresa_id, contem_sem_acento(ClienteModel.nome, texto)
+        )
+        return list(self._session.scalars(statement))
 
     def documento_exists(
         self, empresa_id: UUID, documento: str, *, excluding: UUID | None = None

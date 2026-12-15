@@ -31,6 +31,7 @@ Legenda de autoria: **[Usuário]** decisão do autor humano · **[IA]** proposta
 | 01/12/2026 | 13. RF-FE-004 — fornecedores (frontend) + extração do comum de clientes para `shared/cadastro` | Implementado e revisado por agente sem contexto; lint, formatação e build passam; verificada em Chrome headless (seção 3.13) | PR #13 |
 | 01/12/2026 | 14. Ajustes da barra: logo da navbar e rótulos do menu da conta | Logo branco sólido e nítido; menu da conta com "Usuário:", "Perfil:" e "Empresa:" (seção 3.12) | PR #14 |
 | 01/12/2026 | 15. RF-FE-005 — catálogo de produtos e serviços (frontend) + generalização de combobox, lista e filtros | Implementado, revisado por agente sem contexto e verificado em Chrome headless (seção 3.14) | PR #15 |
+| 15/12/2026 | 16. RF-BE-007 — registro de vendas (backend) | Implementado por subagente Sonnet após plano aprovado; bug de ordem de INSERT achado só com o app rodando; 42 verificações HTTP passam; revisão por agente sem contexto (seção 3.15) | PR #17 (aberto) |
 
 ---
 
@@ -149,6 +150,19 @@ Os prompts abaixo são reproduzidos como foram escritos. As menções `@arquivo`
 > sim, monte o plano do RF-FE-005 /plan @docs/requisitos/frontend/RF-FE-005.md. Como engenheiro de software sênior. Implemente as especificações gerais do projeto e específicas da funcionalidade e os requisitos não funcionais relacionados. Explique as modificações aplicadas com referência à documentação de requisito, liste 3 testes manuais a serem realizados no navegador que atendam os critérios de aceitação especificados.
 
 *(Plano aprovado: generalizar o que clientes e fornecedores já usam, em vez de copiar, e construir o catálogo em cima.)*
+
+### P19 — Implementar o RF-BE-007 (modo `/plan`)
+> @docs/requisitos/GERAIS.md @docs/requisitos/backend/RNF-BE.md @docs/requisitos/backend/RF-BE-007.md
+>
+> Atue como desenvolvedor de software sênior.
+>
+> Implemente o requisito RF-BE-007, considerando as especificações gerais do projeto, os requisitos não funcionais do backend e as específicas dessa funcionalidade, de modo que atenda aos critérios de aceitação especificados. Siga os ADRs do fork (Python/FastAPI + PostgreSQL) onde o texto citar tecnologia Java.
+>
+> Antes de planejar, leia o RF-BE-003 e o RF-BE-005 (dependências diretas) e o código existente de `cliente` e `catalogo`, e reaproveite o que já está em `shared` em vez de duplicar. Aponte conflitos entre o requisito e o código existente em vez de presumir.
+>
+> Entregue: o plano em passos pequenos, as perguntas de ambiguidade, e, ao final, a explicação das modificações com referência ao requisito e a lista de 3 testes manuais no Swagger que cubram os critérios de aceitação. Diga o que não foi verificado.
+
+*(Respostas do autor às perguntas do plano: commitar os docs F07–F11 e criar a branch do RF a partir deles; portas de leitura mínimas nas outras features; a porta de contas recebe a transação da venda; `registro_auditoria` e `contador_numeracao` em `shared`. Depois: "aprovado, usa o sonnet medium pra codar"; a aula acabou e o agente foi parado (WIP commitado); "continue o desenvolvimento baseado no progresso salvo"; "foca em revisar o plano e o que já foi feito"; "segue com o histórico e a revisão linha a linha".)*
 
 ### Padrão observado nos prompts (para reaproveitar)
 1. **Contexto fixo por `@`:** `GERAIS.md` + `RNF-BE.md` (ou `RNF-FE.md`) em todo pedido de requisito; o RF é citado pelo ID.
@@ -350,7 +364,7 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | D-153 | **`PageShell` (`shared/ui`)** dá o *sticky footer* ao login e ao 404 (que ficam fora do `AppLayout`); o 404 recebe o rodapé mas **não** a barra (as rotas não mudam, o RF as declara fora do escopo). | IA | Mover o 404 para dentro do `AppLayout`. | Usuário autenticado no 404 continua sem menu. | Fácil |
 | D-154 | Sem empresa ativa: ADMIN vê só **"Cadastrar empresa"** (`/empresa/cadastro`); os demais perfis, nenhum item. O item "Empresa" some nesse estado (antes aparecia para todos). | RF-FE-006 | — | O perfil sem itens só tem o menu da conta. | Fácil |
 | D-155 | Fechamento do painel na troca de rota por **ajuste de estado durante a renderização** (não por efeito), e foco/rolagem por efeito só quando o `pathname` muda. | IA (regra `set-state-in-effect` do ESLint) | `setState` dentro de `useEffect`. | — | Fácil |
-| D-156 | **Correções da revisão por agente sem contexto:** `aria-expanded` e `label` no hambúrguer (o `aria-label` passado ao `Navbar.Toggle` era sobrescrito por "Toggle navigation"), `text-break` e `max-width` nos nomes longos, `Nav` só renderizado com itens (o grupo da conta usa `ms-lg-auto`), `Container` no 404 e foco do "Voltar ao topo" no `main` quando não há barra. | Usuário aprovou a lista | Corrigir só o bloqueante. | O `aria-label` ignorado já existia desde o RF-FE-002. | Fácil |
+| D-156 | **Vencimentos das parcelas somam `n - 1` meses ao primeiro vencimento** (31/01 → 31/01, 28/02, 31/03), mantendo o dia original. A leitura literal do RF (encadear a partir da parcela anterior) daria 28/03. Texto da RN-08 do RF-BE-007 ajustado. | Usuário (escolheu a alternativa) | Encadear a partir da parcela anterior (1ª implementação). | O dia 30 também se mantém (30/11 → 30/12 → 30/01 → 29/02). | Sim |
 | D-157 | **Não corrigidos (decisão do autor):** clique no item da rota atual não rola ao topo (o RF fala em "mudança de rota"); regra `prefers-reduced-motion` do `.collapsing` redundante com o Bootstrap (mantida, sem risco); marca leva a redirecionamento para o ADMIN sem empresa (a regra do RF vale para os itens do menu). | Usuário (aceitou a sugestão) | Tratar no `onClick`; remover o CSS. | — | Fácil |
 | D-163 | **Logo da navbar regenerado a partir de `assets/logo_meunegocio360_v2_sem_fundo.png`**, em branco sólido e 594×120 px (3× os 198×40 de exibição). O `logo-branca.png` anterior (440×89) era uma redução do logotipo **vazado** `v1_branca`, cuja arte tem manchas escuras dentro do "e" e do "o"; a `v2_branca` tem manchas translúcidas no "M" e no "e". A `v2_sem_fundo` (colorida) é a mais limpa: o PNG novo usa só o **alfa** dela (RGB forçado a branco, alfa com `-level 12%,55%`), ícone à esquerda e texto à direita. | Usuário pediu o ajuste; IA escolheu a fonte | Usar a `v2_branca` (testada: borrões no "M"); limpar a `v1_branca` à mão; refazer o texto com uma fonte parecida (mudaria a marca). | O arquivo é derivado: se a arte `v2_sem_fundo` mudar, regenerar. Comando: `convert v2_sem_fundo.png -crop 880x860+760+220 -trim` (ícone) e `-crop 1930x270+250+1190 -trim` (texto), cada um com `-channel RGB -evaluate set 100% +channel -channel A -level 12%,55% +channel`, `-filter Lanczos -resize` para 120 e 58 px de altura, `+append` e `-extent 594x120`. | Fácil |
 | D-164 | **Menu da conta com rótulos** "Usuário:", "Perfil:" e "Empresa:" em `<span>` em negrito (`fw-semibold`, cor herdada), com o valor **na linha de baixo**, no dropdown (≥ lg) e no painel móvel (< lg), por um único bloco `dadosDaConta`. | Usuário (formato) | Rótulo e valor na mesma linha; só Usuário e Perfil rotulados. | O rótulo não usa `text-body-secondary`: no painel o fundo é Laranja e o Cinza não atinge 4,5:1. | Fácil |
@@ -387,6 +401,23 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 
 ---
 
+### 3.15 RF-BE-007 — Registro de vendas (backend)
+
+| ID | Decisão | Autor | Alternativas / contexto | Ponto para repensar | Reversível? |
+| --- | --- | --- | --- | --- | --- |
+| D-176 | **Portas de leitura mínimas e aditivas** em `cliente`, `catalogo`, `empresa` e `auth` (`leitura.py`, exportadas no `__init__`) para a venda ler cliente ativo, snapshot do item, fuso da empresa e nome do usuário, sem tocar nas tabelas de outra feature (RNF-BE-05). | Usuário (escolheu entre as opções do plano) | O RF só prevê a extensão dos *vínculos*; esta leitura não estava prevista. Alternativa rejeitada: JOIN direto nas tabelas. | Cada feature agora tem uma API pública de leitura: manter pequena. | Sim |
+| D-177 | **`ContasReceberDaVenda` recebe a `Transacao` da venda** (Protocol opaco no domínio; a infra passa a `Session` do UoW). Confirmação e cancelamento são atômicos com as contas (RN-07, RN-10). | Usuário | Sessões separadas com compensação: não garante atomicidade. | O RF-BE-008 precisa saber o tipo concreto da transação (`Session`). | Sim |
+| D-178 | **`registro_auditoria` e `contador_numeracao` em `shared`** (migration `0008`, com *trigger* que recusa `UPDATE` e `DELETE`); venda e demais RF financeiros reutilizam. | Usuário | Dentro de `venda`: inverteria a dependência dos RF-BE-008 a 010. | O trigger foi confirmado no banco (UPDATE e DELETE recusados). | Sim |
+| D-179 | **Implementação delegada a subagente Sonnet (esforço médio)** a pedido do autor, depois do plano aprovado. A 1ª tentativa não fez nada: o modo de plano ainda estava ativo e bloqueou as edições; relançada após sair dele. | Usuário | — | Código escrito por agente sem revisão: a verificação HTTP e a revisão linha a linha são obrigatórias (RNF-013). | — |
+| D-180 | **Verificadores de vínculo e contas registrados de forma idempotente** (`if x not in lista`), o que resolve a duplicidade em chamadas repetidas de `create_app` (parte da pendência 16). | IA, a confirmar | Manter a lista global sem proteção. | A pendência dos verificadores remotos (timeout/lock) continua aberta. | Sim |
+| D-181 | **`q` da listagem:** numérico casa `numero` (igual) OU nome do cliente (contém, via porta de `cliente`); não numérico só o nome. | IA, a confirmar | O RF diz "número (igual) ou nome": não define o que fazer com `q` numérico. | Um nome só com dígitos também casa. | Sim |
+| D-182 | **Vencimentos das parcelas calculados a partir da parcela anterior** (leitura literal do RF): base 31/01 gera 31/01, 28/02 e 28/03. O esperado por muitos seria 31/03. | IA, a confirmar | Somar `n` meses à data base. | Ambiguidade do RF-BE-007 (RN-08); decidir. | Sim |
+| D-183 | **Sem `COMPANY_NOT_ACTIVE` exercitado e sem contas reais:** o primeiro usa a mesma dependência já verificada em outros RF; as contas dependem do RF-BE-008 e foram verificadas só com implementação simulada (fora do repositório). | IA | — | Repetir com o RF-BE-008. | — |
+| D-184 | **Revisão por 2 agentes sem contexto** (22 + 19 arquivos): nenhum bloqueante; 3 achados importantes e vários menores, todos conferidos no código. Corrigidos: datas fora de 2000-01-01..2100-12-31 viram `400` (antes `primeiroVencimento` `9999-06-01` estourava o ano 10000 e dava `500`); total pequeno demais para as parcelas devolve `422 SALE_INSTALLMENT_TOO_SMALL` (antes saíam parcelas de `0.00`); `Atualizar` e `Confirmar` chamam as portas das outras features **antes** de abrir a transação com lock (cada porta abre outra conexão: 2 conexões por requisição esgotariam o pool padrão sob carga); o `flush` do `add` traduz `IntegrityError`. | Usuário (aprovou as 3 correções) | O `code` `SALE_INSTALLMENT_TOO_SMALL` e os limites de data não estão no RF-BE-007. | Limites de data e `code` novo são escolhas desta implementação: alinhar o RF. A validação fora do lock tem janela curta (cliente inativado entre a leitura e a gravação). | Sim |
+| D-185 | **Tabela `sim_conta`** (sobra de simulação de contas a receber de uma sessão anterior, sem migration) removida do banco de dev a pedido do autor. | Usuário | — | — | — |
+
+**Resultado da verificação (script HTTP no app real, PostgreSQL 16):** 45 cenários passam (42 + datas, parcela mínima e rascunho preservado) (total e arredondamento, snapshot, 400/422, confirmação sem itens e com total zero, numeração concorrente, imutabilidade, cancelamento, filtros, `CUSTOMER_HAS_HISTORY`/`ITEM_HAS_HISTORY`, `VERSION_CONFLICT`, `403` do financeiro). Com a porta simulada: falha na geração deixa a venda em `RASCUNHO`, sem número e sem auditoria; conta paga recusa o cancelamento. `ruff check` e `ruff format --check` passam.
+
 ## 4. Uso da IA: acertos, erros e lições
 
 | Observação | Tipo | Registro |
@@ -417,6 +448,9 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 | Divergência de fluxo: o README manda *squash* e `main` protegida; o autor optou por merge commit e branches mantidas. | Decisão consciente | D-010, D-011. |
 
 ---
+| O subagente escreveu `venda` sem relationship e inseriu `item_venda` antes de `venda`: `ruff` e migrations passaram, mas a criação do rascunho respondia `500`. Só apareceu com o app rodando. | Erro da IA | Corrigido com `flush` após a venda (D-179). Lição: estilo e migrations não provam funcionamento; rodar o fluxo real antes de aceitar. |
+| A revisão por agentes sem contexto achou 2 bugs que o script HTTP não cobria (`500` por data no ano 10000 e parcelas de `0.00`) e 1 risco de produção (2 conexões por requisição): estão em casos de borda e carga, não nos critérios de aceite. | Acerto do processo | Corrigidos em D-184. Lição: os cenários do RF não bastam; pedir também limites e carga. |
+| A 1ª delegação ao subagente não fez nada porque o modo de plano ainda estava ativo; o relatório dele dizia isso, mas um resumo de agente pode soar como entrega. | Processo | Conferir o resultado do agente (arquivos e commits) antes de afirmar progresso. |
 
 ## 5. Pendências e pontos em aberto
 
@@ -450,6 +484,15 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 27. **Exercitar `ITEM_HAS_HISTORY` de verdade** no frontend quando existir vendas ou compras (hoje só com a resposta simulada no DevTools; junto da 19).
 28. **Filtro de categoria limitado a 100 categorias ativas** (limite da API, D-172): trocar por um seletor com busca se o catálogo crescer.
 29. **Rodar axe/Lighthouse** na lista, no formulário, nas categorias e no seletor do catálogo (RF-FE-005; não medido), e testar o formulário com leitor de tela.
+
+30. **Contas a receber de verdade (RF-BE-007):** a confirmação e o cancelamento só foram exercitados com uma implementação simulada de `ContasReceberDaVenda`; verificar de ponta a ponta no RF-BE-008. Também exercitar `CUSTOMER_HAS_HISTORY`/`ITEM_HAS_HISTORY` com contas (a venda já os exercita, itens 13 e 19 do histórico).
+31. ~~Vencimento das parcelas em fim de mês~~ decidido: soma ao primeiro vencimento (D-182); mover para resolvidas.
+32. **`COMPANY_NOT_ACTIVE` na venda** não foi exercitado nesta sessão (RF-BE-007): repetir na verificação manual no Swagger.
+33. **Verificador de vínculo e vendas criadas em paralelo (cliente/catálogo, código anterior ao RF-BE-007):** o `existe_vinculo` lê em sessão separada; uma venda criada ao mesmo tempo pode passar na verificação e o `DELETE` falhar na FK com erro cru. Traduzir a `IntegrityError` do `delete` para `*_HAS_HISTORY`.
+34. **Verificação manual dos 3 testes no Swagger** (RF-BE-007) ainda não feita pelo autor; só o script HTTP foi rodado.
+35. **Pool de conexões (`shared/db.py`):** sem `pool_size`/`max_overflow`/`pool_timeout` configurados (padrão 5 + 10, 30 s) e com N+1 de sessões nas portas de leitura (`obter_ativo` por item). Revisar com carga; considerar `obter_ativos` em lote no catálogo.
+36. **Detalhe da venda depois do commit:** `montar` lê usuários e contas depois de gravar; se falhar, o cliente recebe `500` com a operação já feita. Aceito por ora.
+37. **`q` da listagem de vendas** vira `cliente_id IN (...)` sem limite: com termo curto e muitos clientes, a lista fica grande.
 
 ### 5.1 Resolvidas
 

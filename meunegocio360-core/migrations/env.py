@@ -8,6 +8,9 @@ import meunegocio360_core.catalogo.infra.models  # noqa: F401
 import meunegocio360_core.cliente.infra.models  # noqa: F401
 import meunegocio360_core.empresa.infra.models  # noqa: F401
 import meunegocio360_core.fornecedor.infra.models  # noqa: F401
+import meunegocio360_core.shared.auditoria  # noqa: F401
+import meunegocio360_core.shared.numeracao  # noqa: F401
+import meunegocio360_core.venda.infra.models  # noqa: F401
 from meunegocio360_core.shared.config import get_settings
 from meunegocio360_core.shared.db import Base
 

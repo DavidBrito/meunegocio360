@@ -12,6 +12,7 @@ from meunegocio360_core.empresa.application.casos_de_uso import (
     ObterEmpresaAtiva,
 )
 from meunegocio360_core.empresa.application.empresa_ativa import EmpresaAtiva
+from meunegocio360_core.empresa.application.leitura import LeituraEmpresa
 from meunegocio360_core.empresa.domain.errors import CompanyNotActiveError
 from meunegocio360_core.empresa.infra.repositories import SqlAlchemyEmpresaUnitOfWork
 from meunegocio360_core.shared.clock import SystemClock
@@ -51,6 +52,11 @@ def get_alterar_situacao_empresa() -> AlterarSituacaoEmpresa:
 
 def get_empresa_ativa() -> EmpresaAtiva:
     return EmpresaAtiva(uow_factory)
+
+
+def get_leitura_empresa() -> LeituraEmpresa:
+    """Porta de leitura exportada para as demais features (ex.: fuso para a data de hoje)."""
+    return LeituraEmpresa(uow_factory)
 
 
 def empresa_ativa_id(componente: EmpresaAtiva = Depends(get_empresa_ativa)) -> UUID:

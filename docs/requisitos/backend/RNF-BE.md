@@ -6,7 +6,7 @@
 | **Atualizado em** | 18/11/2026 |
 | **Projeto** | `meunegocio360-*` (módulo por serviço) |
 | **Herda de** | [`GERAIS.md`](../GERAIS.md) (todos os RNF se aplicam; aqui só há o que é específico do backend) |
-| **Requisitos funcionais** | [`RF-BE-001.md`](./RF-BE-001.md) a [`RF-BE-005.md`](./RF-BE-005.md) (índice em [`GERAIS.md`](../GERAIS.md#2-requisitos-funcionais)) |
+| **Requisitos funcionais** | [`RF-BE-001.md`](./RF-BE-001.md) a [`RF-BE-011.md`](./RF-BE-011.md) (índice em [`GERAIS.md`](../GERAIS.md#2-requisitos-funcionais)) |
 > **⚠ Adaptação neste fork (Python/FastAPI + PostgreSQL):** os RNF-BE foram escritos em termos de Spring/JPA/Flyway/MySQL. A **intenção de cada requisito continua válida**; Spring, JPA, Flyway, Spotless, Actuator, `@PreAuthorize`, MDC, `./mvnw verify`, MySQL etc. são lidos pelo equivalente da tabela do [ADR 0001](../../adr/0001-backend-python-fastapi.md), com o banco do [ADR 0002](../../adr/0002-banco-postgresql.md), migrations do [ADR 0003](../../adr/0003-sqlalchemy-sincrono-e-alembic.md) e Swagger do [ADR 0005](../../adr/0005-swagger-em-docs.md).
 
 ## 1. Arquitetura
