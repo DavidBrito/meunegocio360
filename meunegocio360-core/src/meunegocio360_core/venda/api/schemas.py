@@ -94,10 +94,18 @@ class ItemPayload(CamelModel):
         return ItemEntrada(self.item_catalogo_id, self.quantidade, self.preco_unitario)
 
 
+# Datas de negocio plausiveis: evita estourar o calendario (ano 10000) ao somar meses (RNF-BE-15).
+DATA_MINIMA = date(2000, 1, 1)
+DATA_MAXIMA = date(2100, 12, 31)
+
+
 class VendaPayload(CamelModel):
     cliente_id: UUID
     data_venda: date | None = Field(
-        default=None, description="AAAA-MM-DD; padrão: hoje no fuso da empresa."
+        default=None,
+        ge=DATA_MINIMA,
+        le=DATA_MAXIMA,
+        description="AAAA-MM-DD, de 2000-01-01 a 2100-12-31; padrão: hoje no fuso da empresa.",
     )
     observacao: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = (
         None
@@ -122,7 +130,11 @@ class ConfirmacaoPayload(CamelModel):
     parcelas: int = Field(default=1, ge=1, le=12, description="De 1 a 12 (padrão 1).")
     primeiro_vencimento: date | None = Field(
         default=None,
-        description="AAAA-MM-DD; padrão: a data da venda; não pode ser anterior a ela.",
+        ge=DATA_MINIMA,
+        le=DATA_MAXIMA,
+        description=(
+            "AAAA-MM-DD, até 2100-12-31; padrão: a data da venda; não pode ser anterior a ela."
+        ),
     )
 
 

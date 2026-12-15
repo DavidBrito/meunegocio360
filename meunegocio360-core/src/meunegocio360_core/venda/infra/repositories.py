@@ -191,7 +191,10 @@ class SqlAlchemyVendaRepository:
             )
         )
         # Sem `relationship`, o ORM nao ordena os INSERTs: a venda vai antes dos itens (FK).
-        self._session.flush()
+        try:
+            self._session.flush()
+        except IntegrityError as exc:
+            raise _traduzir(exc) from None
         self._session.add_all(_novos_itens(venda))
 
     def save(self, venda: Venda) -> None:

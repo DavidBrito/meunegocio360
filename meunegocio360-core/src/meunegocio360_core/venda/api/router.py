@@ -49,6 +49,7 @@ from meunegocio360_core.venda.domain.errors import (
     CustomerInvalidError,
     ItemInvalidError,
     SaleHasPaidReceivablesError,
+    SaleInstallmentTooSmallError,
     SaleInvalidStatusError,
     SaleNotFoundError,
     SaleTotalLimitExceededError,
@@ -108,6 +109,13 @@ _NEGOCIO = {
         "SALE_TOTAL_ZERO",
         "Total igual a zero",
         "O total da venda deve ser maior que zero para confirmá-la.",
+    ),
+    SaleInstallmentTooSmallError: (
+        422,
+        "SALE_INSTALLMENT_TOO_SMALL",
+        "Parcelas pequenas demais",
+        "O total da venda não comporta esse número de parcelas: cada parcela deve ser de, "
+        "no mínimo, 0.01. Reduza as parcelas.",
     ),
     SaleInvalidStatusError: (
         422,
@@ -361,6 +369,11 @@ def excluir(
             _ITEM_INVALIDO,
             (422, "SALE_WITHOUT_ITEMS", "A venda não tem itens."),
             (422, "SALE_TOTAL_ZERO", "O total da venda é zero."),
+            (
+                422,
+                "SALE_INSTALLMENT_TOO_SMALL",
+                "O total não comporta o número de parcelas (parcela mínima de 0.01).",
+            ),
         ),
         **EMPRESA_ATIVA_RESPONSES,
     },

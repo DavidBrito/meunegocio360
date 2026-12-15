@@ -5,7 +5,10 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
-from meunegocio360_core.venda.domain.errors import SaleTotalLimitExceededError
+from meunegocio360_core.venda.domain.errors import (
+    SaleInstallmentTooSmallError,
+    SaleTotalLimitExceededError,
+)
 
 CENTAVO = Decimal("0.01")
 MILESIMO = Decimal("0.001")
@@ -49,6 +52,8 @@ def dividir_em_parcelas(
 
     Cada vencimento e o mesmo dia do mes seguinte ao da parcela anterior (RN-08).
     """
+    if total < CENTAVO * quantidade:  # alguma parcela sairia com 0.00 (conta exige valor > 0)
+        raise SaleInstallmentTooSmallError
     base = (total / quantidade).quantize(CENTAVO, rounding=ROUND_DOWN)
     parcelas: list[Parcela] = []
     vencimento = primeiro_vencimento

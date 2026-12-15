@@ -242,6 +242,15 @@ class CriarVenda:
         return self._detalhe.montar(venda)
 
 
+def _ler_venda(uow_factory: UowFactory, empresa_id: UUID, venda_id: UUID) -> Venda:
+    """Leitura sem lock, em transacao curta (fechada antes de chamar outras features)."""
+    with uow_factory() as uow:
+        venda = uow.vendas.get(empresa_id, venda_id)
+    if venda is None:
+        raise SaleNotFoundError
+    return venda
+
+
 def _hoje(agora: datetime, fuso: str) -> date:
     return agora.astimezone(ZoneInfo(fuso)).date()
 
@@ -275,19 +284,26 @@ class AtualizarVenda:
         versao: int,
     ) -> VendaDetalhe:
         agora = self._clock.now()
+        # As portas das outras features abrem a propria conexao: chamadas AQUI (sem transacao
+        # nem lock da venda aberta) evitam segurar 2 conexoes por requisicao (esgota o pool).
+        atual = _ler_venda(self._uow_factory, empresa_id, venda_id)
+        atual.exigir_status(StatusVenda.RASCUNHO)  # RN-06, antes da versao
+        if atual.versao != versao:
+            raise VersionConflictError
+        if self._clientes.obter_ativo(empresa_id, cliente_id) is None:
+            raise CustomerInvalidError
+        linhas = _montar_itens(empresa_id, itens, self._itens)
+        data = data_venda or _hoje(agora, self._fuso.fuso_horario(empresa_id))
         with self._uow_factory() as uow:
             venda = uow.vendas.get(empresa_id, venda_id, for_update=True)
             if venda is None:
                 raise SaleNotFoundError
-            venda.exigir_status(StatusVenda.RASCUNHO)  # RN-06, antes da versao
+            venda.exigir_status(StatusVenda.RASCUNHO)  # refeito sob o lock
             if venda.versao != versao:
                 raise VersionConflictError
-            if self._clientes.obter_ativo(empresa_id, cliente_id) is None:
-                raise CustomerInvalidError
-            linhas = _montar_itens(empresa_id, itens, self._itens)
             venda.substituir(
                 cliente_id=cliente_id,
-                data_venda=data_venda or _hoje(agora, self._fuso.fuso_horario(empresa_id)),
+                data_venda=data,
                 observacao=observacao,
                 itens=linhas,
                 agora=agora,
@@ -342,39 +358,47 @@ class ConfirmarVenda:
         primeiro_vencimento: date | None,
     ) -> VendaDetalhe:
         agora = self._clock.now()
+        # Validacoes (inclusive as portas de outras features) ANTES do lock: cada porta abre
+        # a propria conexao e segurar a da venda + o FOR UPDATE esgotaria o pool sob carga.
+        atual = _ler_venda(self._uow_factory, empresa_id, venda_id)
+        vencimento = primeiro_vencimento or atual.data_venda
+        self._validar(empresa_id, atual, versao, vencimento)
+        lista = dividir_em_parcelas(atual.total, parcelas, vencimento)
         with self._uow_factory() as uow:
             venda = uow.vendas.get(empresa_id, venda_id, for_update=True)
             if venda is None:
                 raise SaleNotFoundError
+            # Refeito sob o lock: a venda pode ter mudado desde a leitura acima.
             venda.exigir_status(StatusVenda.RASCUNHO)  # RN-06 (confirmacao repetida)
             if venda.versao != versao:
                 raise VersionConflictError
-            vencimento = primeiro_vencimento or venda.data_venda
-            if vencimento < venda.data_venda:
-                raise CampoInvalidoError(
-                    "primeiroVencimento", "não pode ser anterior à data da venda"
-                )
-            venda.validar_confirmacao()  # itens, total > 0
-            # RN-02: cliente e itens ainda ativos na confirmacao.
-            if self._clientes.obter_ativo(empresa_id, venda.cliente_id) is None:
-                raise CustomerInvalidError
-            invalidos = [
-                i
-                for i, item in enumerate(venda.itens)
-                if self._itens.obter_ativo(empresa_id, item.item_catalogo_id) is None
-            ]
-            if invalidos:
-                raise ItemInvalidError(invalidos)
 
             numero = uow.numeracao.proximo_numero(empresa_id)  # RN-09: atomico no banco
             venda.confirmar(numero, usuario_id, agora)
             uow.vendas.save(venda)
             uow.auditoria.registrar(empresa_id, venda.id, ACAO_CONFIRMADA, usuario_id, agora)
-            lista = dividir_em_parcelas(venda.total, parcelas, vencimento)
             for impl in self._contas():
                 impl.gerar(uow.transacao, venda, lista, usuario_id, agora)
             uow.commit()
         return self._detalhe.montar(venda)
+
+    def _validar(self, empresa_id: UUID, venda: Venda, versao: int, vencimento: date) -> None:
+        venda.exigir_status(StatusVenda.RASCUNHO)
+        if venda.versao != versao:
+            raise VersionConflictError
+        if vencimento < venda.data_venda:
+            raise CampoInvalidoError("primeiroVencimento", "não pode ser anterior à data da venda")
+        venda.validar_confirmacao()  # itens, total > 0
+        # RN-02: cliente e itens ainda ativos na confirmacao.
+        if self._clientes.obter_ativo(empresa_id, venda.cliente_id) is None:
+            raise CustomerInvalidError
+        invalidos = [
+            i
+            for i, item in enumerate(venda.itens)
+            if self._itens.obter_ativo(empresa_id, item.item_catalogo_id) is None
+        ]
+        if invalidos:
+            raise ItemInvalidError(invalidos)
 
 
 class CancelarVenda:

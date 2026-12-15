@@ -36,6 +36,10 @@ class SaleTotalZeroError(VendaError):
     """Confirmacao exige total maior que zero (RN-07)."""
 
 
+class SaleInstallmentTooSmallError(VendaError):
+    """Total pequeno demais para o numero de parcelas: alguma sairia com valor zero (RN-07/08)."""
+
+
 class SaleInvalidStatusError(VendaError):
     """Operacao incompativel com o status atual da venda (RN-06)."""
 
