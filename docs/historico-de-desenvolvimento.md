@@ -433,10 +433,10 @@ Cada decisão tem **autor**, **alternativas** e **ponto para repensar** (impacto
 25. **Vencimento das parcelas em fim de mês (D-156):** decidir se somar a partir da data base (31/01, 28/02, 31/03) ou da parcela anterior (31/01, 28/02, 28/03), e alinhar o texto do RF-BE-007 (RN-08).
 26. **`COMPANY_NOT_ACTIVE` na venda** não foi exercitado nesta sessão (RF-BE-007): repetir na verificação manual no Swagger.
 27. **Verificador de vínculo e vendas criadas em paralelo (cliente/catálogo, código anterior ao RF-BE-007):** o `existe_vinculo` lê em sessão separada; uma venda criada ao mesmo tempo pode passar na verificação e o `DELETE` falhar na FK com erro cru. Traduzir a `IntegrityError` do `delete` para `*_HAS_HISTORY`.
+28. **Verificação manual dos 3 testes no Swagger** (RF-BE-007) ainda não feita pelo autor; só o script HTTP foi rodado.
 29. **Pool de conexões (`shared/db.py`):** sem `pool_size`/`max_overflow`/`pool_timeout` configurados (padrão 5 + 10, 30 s) e com N+1 de sessões nas portas de leitura (`obter_ativo` por item). Revisar com carga; considerar `obter_ativos` em lote no catálogo.
 30. **Detalhe da venda depois do commit:** `montar` lê usuários e contas depois de gravar; se falhar, o cliente recebe `500` com a operação já feita. Aceito por ora.
 31. **`q` da listagem de vendas** vira `cliente_id IN (...)` sem limite: com termo curto e muitos clientes, a lista fica grande.
-28. **Verificação manual dos 3 testes no Swagger** (RF-BE-007) ainda não feita pelo autor; só o script HTTP foi rodado.
 
 ### 5.1 Resolvidas
 
