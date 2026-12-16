@@ -28,6 +28,7 @@ export default function ComboboxBusca({
   invalid = false,
   mensagemErro = '',
   disabled = false,
+  obrigatorio = false,
   id,
 }) {
   const gerado = useId()
@@ -109,7 +110,10 @@ export default function ComboboxBusca({
 
   return (
     <div className="position-relative" onBlur={aoSairDoComponente}>
-      <Form.Label htmlFor={base}>{label}</Form.Label>
+      <Form.Label htmlFor={base}>
+        {label}
+        {obrigatorio && <span aria-hidden="true"> *</span>}
+      </Form.Label>
       <Form.Control
         ref={campo}
         id={base}
@@ -125,6 +129,7 @@ export default function ComboboxBusca({
         }
         aria-expanded={listaVisivel}
         aria-controls={idLista}
+        aria-required={obrigatorio ? 'true' : undefined}
         aria-autocomplete="list"
         aria-activedescendant={
           listaVisivel ? `${base}-opcao-${indice}` : undefined

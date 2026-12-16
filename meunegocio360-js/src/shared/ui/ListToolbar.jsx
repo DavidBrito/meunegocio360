@@ -6,8 +6,8 @@ import { useDebouncedValue } from '../lib/useDebouncedValue.js'
 
 /**
  * Barra da listagem: busca com *debounce* de 400 ms e filtro de situação (mais `children`, filtros
- * extras da tela). O valor da busca na
- * URL é a fonte da verdade: ao mudar de fora (ex.: "Limpar filtros"), o campo acompanha.
+ * extras da tela). Sem `aoMudarSituacao`, o filtro de situação não aparece (vendas filtram por
+ * status). O valor da busca na URL é a fonte da verdade: ao mudar de fora (ex.: "Limpar filtros"), o campo acompanha.
  */
 export default function ListToolbar({
   q,
@@ -37,7 +37,7 @@ export default function ListToolbar({
   return (
     <Form role="search" onSubmit={(e) => e.preventDefault()} className="mb-3">
       <Row className="g-2 align-items-end">
-        <Col xs={12} md={children ? 12 : 8}>
+        <Col xs={12} md={children || !aoMudarSituacao ? 12 : 8}>
           <Form.Label htmlFor="lista-busca">{rotuloBusca}</Form.Label>
           <Form.Control
             id="lista-busca"
@@ -51,18 +51,20 @@ export default function ListToolbar({
         {
           children /* filtros extras da tela (cada um em uma <Col md={4}>), antes da situação */
         }
-        <Col xs={12} md={4}>
-          <Form.Label htmlFor="lista-situacao">Situação</Form.Label>
-          <Form.Select
-            id="lista-situacao"
-            value={situacao}
-            onChange={(e) => aoMudarSituacao(e.target.value)}
-          >
-            <option value="ATIVO">Ativos</option>
-            <option value="INATIVO">Inativos</option>
-            <option value="TODOS">Todos</option>
-          </Form.Select>
-        </Col>
+        {aoMudarSituacao && (
+          <Col xs={12} md={4}>
+            <Form.Label htmlFor="lista-situacao">Situação</Form.Label>
+            <Form.Select
+              id="lista-situacao"
+              value={situacao}
+              onChange={(e) => aoMudarSituacao(e.target.value)}
+            >
+              <option value="ATIVO">Ativos</option>
+              <option value="INATIVO">Inativos</option>
+              <option value="TODOS">Todos</option>
+            </Form.Select>
+          </Col>
+        )}
       </Row>
     </Form>
   )

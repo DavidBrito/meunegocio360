@@ -3,7 +3,7 @@ import { PERFIS, TODOS_OS_PERFIS } from '../shared/lib/perfis.js'
 /**
  * Configuração central do menu (RF-FE-006): única fonte de itens, rotas e perfis (RNF-FE-16:
  * só UX; a autorização real é da guarda de rota e do backend). Cada RF de módulo acrescenta
- * aqui o seu item (Fornecedores e Catálogo entram com RF-FE-004 e RF-FE-005).
+ * aqui o seu item (Fornecedores, Catálogo e Vendas entram com RF-FE-004, RF-FE-005 e RF-FE-007).
  */
 export const navigationItems = [
   { rotulo: 'Início', to: '/', perfis: TODOS_OS_PERFIS },
@@ -20,6 +20,11 @@ export const navigationItems = [
   {
     rotulo: 'Catálogo',
     to: '/catalogo',
+    perfis: [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL],
+  },
+  {
+    rotulo: 'Vendas',
+    to: '/vendas',
     perfis: [PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL],
   },
   { rotulo: 'Empresa', to: '/empresa', perfis: TODOS_OS_PERFIS },

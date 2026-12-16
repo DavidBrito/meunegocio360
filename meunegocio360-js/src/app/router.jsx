@@ -27,6 +27,7 @@ import {
   FornecedoresPage,
   FornecedorSelectDevPage,
 } from '../features/fornecedores'
+import { VendaFormPage, VendasPage } from '../features/vendas'
 import { PERFIS } from '../shared/lib/perfis.js'
 import AppLayout from './AppLayout.jsx'
 import { HomePage, NotFoundPage } from './lazyPages.js'
@@ -145,6 +146,20 @@ export const router = createBrowserRouter([
                             },
                           ]
                         : []),
+                    ],
+                  },
+                  {
+                    // Vendas: ADMIN e OPERADOR_COMERCIAL (RF-FE-007). A guarda de perfil vem
+                    // antes de qualquer página: o financeiro não dispara requisições.
+                    element: (
+                      <RequireRole
+                        perfis={[PERFIS.ADMIN, PERFIS.OPERADOR_COMERCIAL]}
+                      />
+                    ),
+                    children: [
+                      { path: '/vendas', element: <VendasPage /> },
+                      { path: '/vendas/nova', element: <VendaFormPage /> },
+                      { path: '/vendas/:id', element: <VendaFormPage /> },
                     ],
                   },
                 ],

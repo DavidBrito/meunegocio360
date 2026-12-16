@@ -7,9 +7,8 @@ import Form from 'react-bootstrap/Form'
 import Spinner from 'react-bootstrap/Spinner'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
-import { colagemDecimal, mascaraMoeda } from '../../../shared/lib/moeda.js'
 import ErrorAlert from '../../../shared/ui/ErrorAlert.jsx'
-import MaskedInput from '../../../shared/ui/MaskedInput.jsx'
+import MoedaInput from '../../../shared/ui/MoedaInput.jsx'
 import { CATEGORIA, ITEM } from '../config.js'
 import {
   deItem,
@@ -359,26 +358,12 @@ export default function ItemForm({
           name="preco"
           control={control}
           render={({ field: { ref, value, onChange, onBlur, name } }) => (
-            <MaskedInput
-              mascara={mascaraMoeda}
+            <MoedaInput
               inputRef={ref}
               value={value}
               onChange={onChange}
               onBlur={onBlur}
-              onPaste={(evento) => {
-                // Preço colado no formato da API ("89.90") é decimal, não milhar.
-                const decimal = colagemDecimal(
-                  evento.clipboardData.getData('text'),
-                )
-                if (decimal === null) return
-                evento.preventDefault()
-                onChange(mascaraMoeda(decimal))
-              }}
               name={name}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0,00"
               aria-required="true"
               {...invalido('preco')}
             />
